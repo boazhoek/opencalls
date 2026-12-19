@@ -110,7 +110,7 @@ def collect(db_path: Path, since: str, role: str) -> dict:
     # as the last sync must not be lost. Sending a row twice is harmless.
     if not db_path.exists():
         return {"calls": [], "sources": [], "pages": [], "runs": [], "items": [], "digest_sent": [],
-                "inbox": [], "dismissed": []}
+                "inbox": [], "dismissed": [], "newsletters": []}
     con = db.connect(str(db_path))
     calls = [dict(r) for r in con.execute("SELECT * FROM calls WHERE updated >= ?", (since,))]
     items = [dict(r) for r in con.execute("SELECT * FROM items WHERE updated >= ?", (since,))]
@@ -132,9 +132,14 @@ def collect(db_path: Path, since: str, role: str) -> dict:
     mails = [dict(r) for r in con.execute("SELECT * FROM inbox WHERE read_at >= ?", (since,))]
     con.execute("CREATE TABLE IF NOT EXISTS source_dismissed (host TEXT PRIMARY KEY, at TEXT)")
     dismissed = [dict(r) for r in con.execute("SELECT * FROM source_dismissed WHERE at >= ?", (since,))]
+    from . import newsletters as _nl
+    _nl._table(con)
+    letters = [dict(r) for r in con.execute(
+        "SELECT * FROM newsletters WHERE coalesce(found_at,'') >= ? OR coalesce(status_at,'') >= ?", (since, since))]
     con.close()
     return {"calls": calls, "sources": sources, "pages": pages, "runs": runs, "items": items,
-            "digest_sent": sent, "inbox": mails, "dismissed": dismissed}
+            "digest_sent": sent, "inbox": mails, "dismissed": dismissed,
+            "newsletters": letters}
 
 
 def _insert(con, table: str, row: dict, mode: str = "INSERT OR REPLACE"):
@@ -194,6 +199,16 @@ def apply(db_path: Path, changes: dict, role: str, since: str) -> dict:
         cols = list(changes["inbox"][0])
         con.executemany(f"INSERT OR IGNORE INTO inbox ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
                         [[m[c] for c in cols] for m in changes["inbox"]])
+    if changes.get("newsletters"):               # newsletters found, and which you subscribed to
+        from . import newsletters as _nl
+        _nl._table(con)
+        for row in changes["newsletters"]:
+            cur = con.execute("SELECT status_at FROM newsletters WHERE id=?", (row["id"],)).fetchone()
+            if cur is None:
+                _insert(con, "newsletters", row, "INSERT")
+            elif (row.get("status_at") or "") > (cur["status_at"] or ""):
+                con.execute("UPDATE newsletters SET status=?, status_at=? WHERE id=?",
+                            (row["status"], row["status_at"], row["id"]))
     for s in changes["sources"]:
         _insert(con, "sources", s, "INSERT OR REPLACE" if role == "human" else "INSERT OR IGNORE")
         n["sources"] += 1

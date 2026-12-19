@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 from . import ai, checks, clean, config, coverage, db, discover
 from .engines import read_items
-from . import lessons
+from . import lessons, newsletters
 from .fetch import Fetcher
 
 
@@ -139,6 +139,12 @@ def run_source(con, fetcher: Fetcher, source: dict, today: date, log=print) -> d
 
         # 4. Clean to text ---------------------------------------------------
         title, text = clean.to_text(res.body, res.content_type, res.url)
+        if "html" in (res.content_type or ""):
+            try:                                     # a newsletter sign-up on their site?
+                if newsletters.spot(con, res.body, res.url, name, source.get("place") or "", db.now()):
+                    log(f"   + newsletter sign-up spotted on {res.url}")
+            except Exception:
+                pass
         digest = hashlib.sha256(text.encode()).hexdigest()
         meta = {"etag": res.etag, "last_modified": res.last_modified,
                 "last_checked": db.now(), "page_text": text[:60000]}

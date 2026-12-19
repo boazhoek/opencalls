@@ -1,0 +1,1012 @@
+[
+ {
+  "name": "Nieuwsbrief Cultuur Oost",
+  "organisation": "Cultuur Oost (provincial arts & culture advisory body, Arnhem)",
+  "region": "Gelderland",
+  "site": "https://www.cultuuroost.nl",
+  "signup_url": "https://www.cultuuroost.nl/nieuwsbrief",
+  "how": "form",
+  "carries": [
+   "grants",
+   "open calls"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Provincial culture desk; site has a 'Fondsen en subsidies' section and is where the Gelderland 'Talentontwikkeling van makers' scheme is announced. The form also asks for organisation."
+ },
+ {
+  "name": "Plaatsmaken nieuwsbrief",
+  "organisation": "Plaatsmaken (art platform / presentation space, Klarendal)",
+  "region": "Gelderland",
+  "site": "https://www.plaatsmaken.nl",
+  "signup_url": "https://dc539d8a.sibforms.com/serve/MUIFAAHWvQaRSuCAXJG4IO7Rx5xiGTF7qxCzKxtFWNRN5USAAWdB7GFEe87z-RnRzz-aIZFulRb2BihABChlMEmx_jw5c8uV-7G2Vmw-vxNlQFFRxNz14n1HAPqlIn1KYAqZLpc1fT9GWU-7u0NhgfCinRsXPoJOtIfq30IIsNTjnsJnPKq46ySjvct8ZTbXUw6DmJSLDikZqQXM",
+  "how": "form",
+  "carries": [
+   "exhibitions",
+   "open calls",
+   "studios"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Brevo form. Arnhem artist platform with exhibitions, workshops (Werkplaatsen) and a project bureau, and a member of the Beeldende Kunst Arnhem network."
+ },
+ {
+  "name": "SLAK nieuwsbrief",
+  "organisation": "Stichting SLAK (atelier organisation)",
+  "region": "Gelderland",
+  "site": "https://www.slak.nl",
+  "signup_url": "https://www.slak.nl",
+  "how": "form",
+  "carries": [
+   "studios"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Sign-up is in the footer. SLAK is Arnhem's preferred atelier organisation (also in Nijmegen) and lists studio and workspace vacancies. There is also an 'Inschrijven' page for renting space."
+ },
+ {
+  "name": "FDFA nieuwsbrief",
+  "organisation": "Fashion + Design Festival Arnhem",
+  "region": "Gelderland",
+  "site": "https://fdfarnhem.nl",
+  "signup_url": "https://fdfarnhem.nl",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "both",
+  "verified": true,
+  "note": "Annual festival that runs open calls for makers and designers with an Arnhem link (e.g. the State of Fashion visual identity call). Leans to design and fashion."
+ },
+ {
+  "name": "ArtEZ Studium Generale nieuwsbrief",
+  "organisation": "ArtEZ University of the Arts – Studium Generale",
+  "region": "Gelderland",
+  "site": "https://studiumgenerale.artez.nl",
+  "signup_url": "https://studiumgenerale.artez.nl",
+  "how": "other: 'aanmelden nieuwsbrief' link in the site footer (target URL not exposed); or ask studiumgenerale@artez.nl",
+  "carries": [
+   "open calls",
+   "residencies"
+  ],
+  "frequency": "unknown",
+  "language": "both",
+  "verified": true,
+  "note": "Sometimes posts regional open calls (e.g. a Museum Arnhem residency call). ArtEZ itself has no alumni or opportunities newsletter (checked info-alumni)."
+ },
+ {
+  "name": "Kunstbedrijf Arnhem nieuwsbrief",
+  "organisation": "Kunstbedrijf Arnhem",
+  "region": "Gelderland",
+  "site": "https://www.kunstbedrijfarnhem.nl",
+  "signup_url": "https://www.kunstbedrijfarnhem.nl",
+  "how": "other: not verified – the site blocks automated fetching; check the footer by hand",
+  "carries": [
+   "commissions",
+   "open calls"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": false,
+  "note": "UNVERIFIED. Arnhem's municipal art organisation, so worth checking by hand for a makers or public-art mailing."
+ },
+ {
+  "name": "CODA nieuwsbrief",
+  "organisation": "CODA Museum / Archief / Bibliotheek Apeldoorn",
+  "region": "Gelderland",
+  "site": "https://www.coda-apeldoorn.nl",
+  "signup_url": "https://www.coda-apeldoorn.nl",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Mostly for visitors, but CODA runs its own open calls, such as CODA Paper Art (international, paid under the Fair Practice Code) and 055 Apeldoorn Art."
+ },
+ {
+  "name": "ACEC nieuwsbrief",
+  "organisation": "ACEC – Apeldoorns Centrum voor Eigentijdse Cultuur",
+  "region": "Gelderland",
+  "site": "https://www.acec.nl",
+  "signup_url": "https://www.acec.nl",
+  "how": "form",
+  "carries": [
+   "exhibitions",
+   "commissions"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Exhibition space (Showcase series) that also advises Apeldoorn municipality on public art, so commissions may come through it. It has rentable workspaces."
+ },
+ {
+  "name": "Extrapool newsletter",
+  "organisation": "Extrapool / Knust (print workshop & artist-run space)",
+  "region": "Gelderland",
+  "site": "https://www.extrapool.nl",
+  "signup_url": "https://www.extrapool.nl",
+  "how": "form",
+  "carries": [
+   "residencies",
+   "open calls"
+  ],
+  "frequency": "unknown",
+  "language": "both",
+  "verified": true,
+  "note": "Nijmegen book and zine residencies (Slow Res, Residipi, Independent Residencies). Open-call deadlines are also available via boekwerk@extrapool.nl."
+ },
+ {
+  "name": "Tetem nieuwsbrief",
+  "organisation": "Tetem (art & technology makers' platform)",
+  "region": "Overijssel",
+  "site": "https://tetem.nl",
+  "signup_url": "https://tetem.nl",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "residencies"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Enschede. Runs regular open calls (e.g. Maker Festival Twente 2027, Community of Practice) and art-tech residencies. The newsletter is general, not aimed only at makers."
+ },
+ {
+  "name": "ARE newsletter",
+  "organisation": "ARE – Artist Residencies Enschede",
+  "region": "Overijssel",
+  "site": "https://areholland.com",
+  "signup_url": "https://areholland.com",
+  "how": "form",
+  "carries": [
+   "residencies",
+   "open calls"
+  ],
+  "frequency": "irregular",
+  "language": "en",
+  "verified": true,
+  "note": "Funded 3-month residencies in the B93 building, including a Mondriaan Fund place for one Dutch artist. Posts last-minute open calls."
+ },
+ {
+  "name": "B93 nieuwsbrief",
+  "organisation": "Stichting B93 (artist initiative)",
+  "region": "Overijssel",
+  "site": "https://www.b93.nl",
+  "signup_url": "https://www.b93.nl/#footer",
+  "how": "form",
+  "carries": [
+   "studios",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Enschede artist-run initiative with 10 studios and the Carte Blanche exhibition space (about 10 shows a year, designed by the artist). It hosts ARE."
+ },
+ {
+  "name": "Drawing Centre Diepenheim nieuwsbrief",
+  "organisation": "Drawing Centre Diepenheim (formerly Kunstvereniging Diepenheim)",
+  "region": "Overijssel",
+  "site": "https://drawingcentre.nl",
+  "signup_url": "https://drawingcentre.nl/residenties/",
+  "how": "other: newsletter block on the site, but no form fields were rendered in the fetched page (probably JavaScript)",
+  "carries": [
+   "residencies",
+   "open calls",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": false,
+  "note": "Drawing residencies (some by open call, plus Mondriaan Fund places) and an open-calls page at drawingcentre.nl/open-calls/."
+ },
+ {
+  "name": "Kunstenlab nieuwsbrief / uitnodigingen",
+  "organisation": "Kunstenlab Deventer",
+  "region": "Overijssel",
+  "site": "https://kunstenlab.nl",
+  "signup_url": "https://kunstenlab.nl/uitnodiging/",
+  "how": "form",
+  "carries": [
+   "exhibitions",
+   "open calls"
+  ],
+  "frequency": "irregular",
+  "language": "nl",
+  "verified": true,
+  "note": "Newsletter 7 times a year plus invitations 9 times a year. Deventer artists should also register via the artist form to get local calls; Kunstenlab also runs the Havenkwartier Labfonds."
+ },
+ {
+  "name": "K.F. Hein Fonds nieuwsbrief",
+  "organisation": "K.F. Hein Fonds",
+  "region": "Utrecht",
+  "site": "https://kfhein.nl",
+  "signup_url": "https://kfhein.nl",
+  "how": "form",
+  "carries": [
+   "grants",
+   "open calls",
+   "commissions",
+   "prizes",
+   "residencies"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Sign-up is in the footer. Fund for artists and designers in Utrecht province: Grensverlegger travel grants (also for residencies), the K.F. Hein Stipend, commissions, a garden studio, and open calls such as MAKE SPACE."
+ },
+ {
+  "name": "Nieuwsbrief cultuur gemeente Utrecht",
+  "organisation": "Gemeente Utrecht",
+  "region": "Utrecht",
+  "site": "https://www.utrecht.nl/cultuur",
+  "signup_url": "https://www.utrecht.nl/wonen-en-leven/vrije-tijd/kunst-en-cultuur/nieuws-kunst-en-cultuur/aanmelden-nieuwsbrief",
+  "how": "form",
+  "carries": [
+   "grants"
+  ],
+  "frequency": "irregular",
+  "language": "nl",
+  "verified": true,
+  "note": "For Utrecht's cultural sector: news, subsidies and policy developments, sent 'regularly'."
+ },
+ {
+  "name": "Cultuur Innovatiefonds Provincie Utrecht nieuwsbrief",
+  "organisation": "Cultuur Innovatiefonds Provincie Utrecht (CIPU)",
+  "region": "Utrecht",
+  "site": "https://cultuurinnovatiefonds.nl",
+  "signup_url": "http://eepurl.com/g-t0KP",
+  "how": "form",
+  "carries": [
+   "grants"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Mailchimp. Funded makers and collectives in Utrecht province; this scheme is closing and a successor called Platform Cultuurinnovatie takes over. Low priority."
+ },
+ {
+  "name": "DePlaatsmaker nieuwsbrief",
+  "organisation": "DePlaatsmaker (atelier & broedplaats organisation)",
+  "region": "Utrecht",
+  "site": "https://www.deplaatsmaker.nl",
+  "signup_url": "https://mailchi.mp/77813cf59b55/deplaatsmaker",
+  "how": "form",
+  "carries": [
+   "studios"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Mailchimp. Affordable ateliers and spaces in Utrecht, with announcements of new locations (e.g. De Zonnebaan) and a supply-and-demand board."
+ },
+ {
+  "name": "Impakt newsletter",
+  "organisation": "Impakt (media art centre & festival)",
+  "region": "Utrecht",
+  "site": "https://impakt.nl",
+  "signup_url": "https://impakt.nl/newsletter/",
+  "how": "other: newsletter page linked from the About menu; the page itself could not be fetched",
+  "carries": [
+   "residencies",
+   "open calls"
+  ],
+  "frequency": "unknown",
+  "language": "en",
+  "verified": false,
+  "note": "Utrecht media-art residencies and festival calls. The sign-up form itself was not seen."
+ },
+ {
+  "name": "Updates van het AFK",
+  "organisation": "Amsterdams Fonds voor de Kunst (AFK)",
+  "region": "Noord-Holland",
+  "site": "https://amsterdamsfondsvoordekunst.nl/",
+  "signup_url": "https://amsterdamsfondsvoordekunst.nl/contact/nieuwsbrief/",
+  "how": "form",
+  "carries": [
+   "grants"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Amsterdam's municipal arts fund; dedicated sign-up page (form loads via JS). Covers AFK news, so regelingen openings and deadlines for Amsterdam makers."
+ },
+ {
+  "name": "Rijksakademie newsletter",
+  "organisation": "Rijksakademie van beeldende kunsten",
+  "region": "Noord-Holland",
+  "site": "https://www.rijksakademie.nl/",
+  "signup_url": "https://rijksakademie.us7.list-manage.com/subscribe?u=076d6e9d6785c7636e62b3eb7&id=71c177a2f8",
+  "how": "form",
+  "carries": [
+   "residencies",
+   "exhibitions"
+  ],
+  "frequency": "irregular",
+  "language": "en",
+  "verified": true,
+  "note": "Mailchimp list. Announces the yearly residency call (the 2028 call is open 1 Jan to 1 Feb 2027) plus Open Studios."
+ },
+ {
+  "name": "Hotel Maria Kapel newsletter",
+  "organisation": "Hotel Maria Kapel (HMK), Hoorn",
+  "region": "Noord-Holland",
+  "site": "https://hotelmariakapel.nl/",
+  "signup_url": "https://stats.sender.net/forms/dBBojn/view",
+  "how": "form",
+  "carries": [
+   "residencies",
+   "open calls"
+  ],
+  "frequency": "unknown",
+  "language": "both",
+  "verified": true,
+  "note": "Sender.net form. Artist-run space with paid 'Rotating AiRs' open calls (2026: EUR 16,800 fee plus EUR 3,000 production budget)."
+ },
+ {
+  "name": "Nieuwe Vide nieuwsbrief",
+  "organisation": "Nieuwe Vide, Haarlem",
+  "region": "Noord-Holland",
+  "site": "https://nieuwevide.com/",
+  "signup_url": "https://btn.ymlp.com/xgbuymmmgmguj",
+  "how": "form",
+  "carries": [
+   "residencies",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "YMLP list. Haarlem artist initiative with studios and an AiR (DOC4). Mostly programme news, with occasional studio or AiR openings."
+ },
+ {
+  "name": "37PK nieuwsbrief",
+  "organisation": "37PK Platform voor kunsten, Haarlem",
+  "region": "Noord-Holland",
+  "site": "https://www.37pk.nl/",
+  "signup_url": "https://www.37pk.nl/nieuwsbrief",
+  "how": "form",
+  "carries": [
+   "exhibitions",
+   "residencies"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Haarlem art platform with ateliers and residencies. The newsletter is mostly events and exhibitions, so expect few calls; low priority."
+ },
+ {
+  "name": "De Vishal nieuwsbrief",
+  "organisation": "De Vishal, Haarlem (artist-run)",
+  "region": "Noord-Holland",
+  "site": "https://www.devishal.nl/",
+  "signup_url": "https://www.devishal.nl/nieuwsbrief/",
+  "how": "form",
+  "carries": [
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": false,
+  "note": "Artist-run space in Haarlem where members can be selected for exhibitions. Sign-up page exists but no form was visible in the fetched text."
+ },
+ {
+  "name": "Urban Resort nieuwsbrief",
+  "organisation": "Urban Resort (broedplaatsen Amsterdam)",
+  "region": "Noord-Holland",
+  "site": "https://www.urbanresort.nl/",
+  "signup_url": "https://www.urbanresort.nl/",
+  "how": "form",
+  "carries": [
+   "studios",
+   "jobs"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Brevo (sibforms) form linked from the homepage 'Inschrijven nieuwsbrief' button. Broedplaats news and available atelier/work spaces; not open calls."
+ },
+ {
+  "name": "Amsterdam Light Festival artist community",
+  "organisation": "Amsterdam Light Festival",
+  "region": "Noord-Holland",
+  "site": "https://amsterdamlightfestival.com/",
+  "signup_url": "https://amsterdamlightfestival.com/nl/nieuws/over-de-call-for-concepts",
+  "how": "email:artists@amsterdamlightfestival.com",
+  "carries": [
+   "commissions",
+   "open calls"
+  ],
+  "frequency": "irregular",
+  "language": "both",
+  "verified": false,
+  "note": "No newsletter form. The Call for Concepts page names this address (artist community project lead) as the contact for artists. Yearly paid light-art open call."
+ },
+ {
+  "name": "Plein C nieuwsbrief (Cultuurprofessionals)",
+  "organisation": "Plein C (provincial culture support Noord-Holland)",
+  "region": "Noord-Holland",
+  "site": "https://www.pleinc.nl/",
+  "signup_url": "https://pleinc.nl/aanmelden/nieuwsbrief",
+  "how": "form",
+  "carries": [
+   "grants"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Form with a choice of lists; pick 'Cultuurprofessionals'. Mostly education/participation, may carry provincial regelingen. Borderline."
+ },
+ {
+  "name": "Stroom Den Haag nieuwsbrief",
+  "organisation": "Stroom Den Haag",
+  "region": "Zuid-Holland",
+  "site": "https://www.stroom.nl/",
+  "signup_url": "https://stroom.nl/nieuwsbrief",
+  "how": "form",
+  "carries": [
+   "grants",
+   "open calls",
+   "commissions",
+   "residencies",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Form (name, email, opt-in). Stroom handles The Hague artist subsidies, public-art commissions, studio-visit calls, Museumnacht calls and a news 'prikbord' of external calls. Top pick for ZH."
+ },
+ {
+  "name": "CBK Rotterdam nieuwsbrieven (incl. Art Office, BKOR)",
+  "organisation": "CBK Rotterdam",
+  "region": "Zuid-Holland",
+  "site": "https://www.cbkrotterdam.nl/",
+  "signup_url": "https://www.cbkrotterdam.nl/aanmelden-nieuwsbrief/",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "residencies",
+   "grants",
+   "commissions",
+   "exhibitions",
+   "studios"
+  ],
+  "frequency": "monthly",
+  "language": "nl",
+  "verified": true,
+  "note": "Sign up for one or more lists (SIR, BKOR public art, Art Office, TENT). The 'Art Office tips en oproepen' issue checked (2017) had competitions, residencies, free studios and funding rounds. Form loads via JS. Monthly is an estimate from the dated archive."
+ },
+ {
+  "name": "Fonds 1818 maandelijkse nieuwsbrief",
+  "organisation": "Fonds 1818",
+  "region": "Zuid-Holland",
+  "site": "https://www.fonds1818.nl/",
+  "signup_url": "https://www.fonds1818.nl/",
+  "how": "form",
+  "carries": [
+   "grants"
+  ],
+  "frequency": "monthly",
+  "language": "nl",
+  "verified": true,
+  "note": "Fund for 19 municipalities (Den Haag, Leiden, Delft, Westland, Duin- en Bollenstreek). Homepage says 'Schrijf je in voor de maandelijkse nieuwsbrief' but no form or link showed in the fetched text."
+ },
+ {
+  "name": "Kunstgebouw nieuwsbrieven",
+  "organisation": "Kunstgebouw (provincial culture support Zuid-Holland)",
+  "region": "Zuid-Holland",
+  "site": "https://www.kunstgebouw.nl/",
+  "signup_url": "https://www.kunstgebouw.nl/nieuwsbrief-inschrijven-signup/",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "grants"
+  ],
+  "frequency": "irregular",
+  "language": "nl",
+  "verified": true,
+  "note": "Apsis form with selectable lists, about 5 times a year. Runs 'Open Call Cultuurparticipatie Zuid-Holland', a subsidy-application voucher and Subsidiewerkplaats. Leans towards participation."
+ },
+ {
+  "name": "1646 newsletter",
+  "organisation": "1646, Den Haag",
+  "region": "Zuid-Holland",
+  "site": "https://1646.nl/",
+  "signup_url": "https://1646.nl/",
+  "how": "form",
+  "carries": [
+   "residencies",
+   "open calls",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "en",
+  "verified": true,
+  "note": "Sign-up form on the homepage (email plus first name). Experimental art space with an (inter)national residency and a past 'Call for Graduates'."
+ },
+ {
+  "name": "Nest nieuwsbrief",
+  "organisation": "Nest ruimte voor kunst, Den Haag",
+  "region": "Zuid-Holland",
+  "site": "https://www.nestruimte.nl/",
+  "signup_url": "https://www.nestruimte.nl/newsletter",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "both",
+  "verified": true,
+  "note": "Homepage links to a newsletter page whose form loads via JS. Nest runs a recurring 'Call(s) for Graduates' and posts vacatures."
+ },
+ {
+  "name": "Roodkapje newsletter",
+  "organisation": "Roodkapje, Rotterdam",
+  "region": "Zuid-Holland",
+  "site": "https://roodkapje.org/",
+  "signup_url": "https://roodkapje.org/info/#newsletter",
+  "how": "form",
+  "carries": [
+   "residencies",
+   "open calls",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "en",
+  "verified": true,
+  "note": "Form (name, email). Artist-run space choosing residents through a yearly open call each autumn. The newsletter itself is billed as news, events and promotions."
+ },
+ {
+  "name": "Rib newsletter",
+  "organisation": "Rib, Rotterdam",
+  "region": "Zuid-Holland",
+  "site": "https://ribrib.nl/",
+  "signup_url": "https://ribrib.nl/",
+  "how": "form",
+  "carries": [
+   "residencies",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "en",
+  "verified": true,
+  "note": "Email sign-up form on the homepage. Artist-run space with a summer residency (also listed on TransArtists)."
+ },
+ {
+  "name": "Billytown newsletter",
+  "organisation": "Billytown, Den Haag",
+  "region": "Zuid-Holland",
+  "site": "https://www.billytown.org/",
+  "signup_url": "https://www.billytown.org/",
+  "how": "form",
+  "carries": [
+   "residencies",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "en",
+  "verified": false,
+  "note": "'Sign up here for newsletter' text, but no form or URL in the fetched page. Artist-run space with studios and residents. Low priority."
+ },
+ {
+  "name": "Mondriaan Fonds nieuwsbrief",
+  "organisation": "Mondriaan Fonds",
+  "region": "national",
+  "site": "https://www.mondriaanfonds.nl",
+  "signup_url": "https://www.mondriaanfonds.nl/actueel/nieuwsbrief/",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "grants",
+   "prizes",
+   "jobs"
+  ],
+  "frequency": "irregular",
+  "language": "nl",
+  "verified": true,
+  "note": "Mailchimp form. Recent issues list open calls, regeling deadlines, Prix de Rome and Biennale vouchers. Roughly 2 issues a month."
+ },
+ {
+  "name": "Stimuleringsfonds nieuwsbrief + specials",
+  "organisation": "Stimuleringsfonds Creatieve Industrie",
+  "region": "national",
+  "site": "https://stimuleringsfonds.nl",
+  "signup_url": "https://subscribe.mailinglijst.nl/?l=116842&lang=NL",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "grants"
+  ],
+  "frequency": "weekly",
+  "language": "both",
+  "verified": true,
+  "note": "General issue about every 2 weeks, plus optional specials (Digital Culture, Talent Development, Internationalisation). Covers grants and open calls."
+ },
+ {
+  "name": "Nieuwsbrief Fonds voor Cultuurparticipatie",
+  "organisation": "Fonds voor Cultuurparticipatie",
+  "region": "national",
+  "site": "https://cultuurparticipatie.nl",
+  "signup_url": "https://cultuurparticipatie.nl/",
+  "how": "form",
+  "carries": [
+   "grants"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Form on homepage. Covers regeling news (new phased/lottery process from 2027). Co-creatie schemes are open to cultural professionals."
+ },
+ {
+  "name": "Cultuurfonds nieuwsbrief (aanvragers)",
+  "organisation": "Cultuurfonds (Prins Bernhard Cultuurfonds)",
+  "region": "national",
+  "site": "https://www.cultuurfonds.nl",
+  "signup_url": "https://www.cultuurfonds.nl/nieuwsbrief",
+  "how": "form",
+  "carries": [
+   "grants",
+   "prizes"
+  ],
+  "frequency": "monthly",
+  "language": "nl",
+  "verified": true,
+  "note": "Has an applicants' track with regeling updates. The fund also runs the Talentprijs Charlotte Köhler and study grants (beurzen)."
+ },
+ {
+  "name": "Platform BK nieuwsbrief",
+  "organisation": "Platform BK",
+  "region": "national",
+  "site": "https://www.platformbk.nl",
+  "signup_url": "https://www.platformbk.nl/",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "jobs"
+  ],
+  "frequency": "irregular",
+  "language": "both",
+  "verified": true,
+  "note": "Mostly artists' rights, fair pay and events, with occasional calls/vacatures. Read for context more than for listings."
+ },
+ {
+  "name": "Cultuur+Ondernemen nieuwsbrief (editie kunstenaars & makers)",
+  "organisation": "Cultuur+Ondernemen",
+  "region": "national",
+  "site": "https://www.cultuur-ondernemen.nl",
+  "signup_url": "https://www.cultuur-ondernemen.nl/nieuwsbrief",
+  "how": "form",
+  "carries": [
+   "grants"
+  ],
+  "frequency": "monthly",
+  "language": "nl",
+  "verified": true,
+  "note": "Pick the 'zelfstandig kunstenaar/maker' role. Covers financing, cultuurleningen and workshops, not open calls."
+ },
+ {
+  "name": "BBK nieuwsbrief niet-leden",
+  "organisation": "BBK (Beroepsvereniging Beeldende Kunstenaars)",
+  "region": "national",
+  "site": "https://bbknet.nl",
+  "signup_url": "https://bbknet.nl/nieuwsbrief",
+  "how": "form",
+  "carries": [
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Free for non-members (members get a monthly one). Content described only as BBK activities, so opportunity content is unconfirmed."
+ },
+ {
+  "name": "Metropolis M nieuwsbrief",
+  "organisation": "Metropolis M",
+  "region": "national",
+  "site": "https://metropolism.com",
+  "signup_url": "https://metropolism.com/nl/",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "both",
+  "verified": true,
+  "note": "Footer form. Magazine; open calls appear only occasionally (own calls, partner ads for DAI/De Ateliers). Weak source for listings."
+ },
+ {
+  "name": "Mister Motley nieuwsbrief",
+  "organisation": "Mister Motley",
+  "region": "national",
+  "site": "https://www.mistermotley.nl",
+  "signup_url": "https://www.mistermotley.nl/",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Homepage form. Art magazine; open calls show up through partner ads (e.g. Bosch Parade). Weak source."
+ },
+ {
+  "name": "TransArtists / AiR Platform NL / DutchCulture mailing lists",
+  "organisation": "DutchCulture (TransArtists, Creative Europe Desk NL)",
+  "region": "international",
+  "site": "https://www.transartists.org",
+  "signup_url": "https://www.transartists.org/en/subscribe-our-mailing-lists",
+  "how": "form",
+  "carries": [
+   "residencies",
+   "open calls",
+   "grants"
+  ],
+  "frequency": "unknown",
+  "language": "en",
+  "verified": true,
+  "note": "Tick TransArtists (residencies), AiR Platform NL and DutchCulture Worldwide. Also covers Creative Europe calls. Mailchimp alternative: dutchculture.us3.list-manage.com."
+ },
+ {
+  "name": "On the Move monthly newsletter",
+  "organisation": "On the Move",
+  "region": "international",
+  "site": "https://on-the-move.org",
+  "signup_url": "https://on-the-move.org/newsletter",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "residencies",
+   "grants"
+  ],
+  "frequency": "monthly",
+  "language": "en",
+  "verified": true,
+  "note": "Hand-picked calls for residencies, grants and collaborations (mobility funding). Has an NL region page."
+ },
+ {
+  "name": "e-flux Announcements + Education",
+  "organisation": "e-flux",
+  "region": "international",
+  "site": "https://www.e-flux.com",
+  "signup_url": "https://www.e-flux.com/subscribe/",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "residencies",
+   "exhibitions",
+   "jobs"
+  ],
+  "frequency": "weekly",
+  "language": "en",
+  "verified": true,
+  "note": "Announcements explicitly include open calls; the Education list carries calls for applications. Rijksakademie, Van Eyck and DAI calls appear here. High volume (several a day)."
+ },
+ {
+  "name": "ArtConnect newsletter",
+  "organisation": "ArtConnect",
+  "region": "international",
+  "site": "https://www.artconnect.com",
+  "signup_url": "https://mailchi.mp/artconnect/newsletter",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "residencies",
+   "grants",
+   "prizes"
+  ],
+  "frequency": "unknown",
+  "language": "en",
+  "verified": true,
+  "note": "Link seen in homepage footer (Mailchimp page itself blocks bots). A free profile also gets opportunity email recommendations."
+ },
+ {
+  "name": "ArtJobs newsletter (Europe + Residency/Visual Arts topics)",
+  "organisation": "ArtJobs",
+  "region": "international",
+  "site": "https://www.artjobs.com",
+  "signup_url": "https://www.artjobs.com/newsletter/subscriptions",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "residencies",
+   "jobs"
+  ],
+  "frequency": "unknown",
+  "language": "en",
+  "verified": true,
+  "note": "Choose the Europe edition and the Residency/Visual Arts topics. No NL-specific edition; cost/frequency not stated."
+ },
+ {
+  "name": "Culture360 newsletter",
+  "organisation": "ASEF culture360",
+  "region": "international",
+  "site": "https://culture360.asef.org",
+  "signup_url": "https://mailchi.mp/culture360/subscribe-to-the-newsletter",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "residencies",
+   "grants"
+  ],
+  "frequency": "unknown",
+  "language": "en",
+  "verified": true,
+  "note": "Asia-Europe portal with a large Opportunities section (it has listed Van Eyck calls). Whether the newsletter includes opportunities is not stated."
+ },
+ {
+  "name": "European Cultural Foundation newsletter",
+  "organisation": "European Cultural Foundation",
+  "region": "international",
+  "site": "https://culturalfoundation.eu",
+  "signup_url": "http://eepurl.com/dcs7xv",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "grants"
+  ],
+  "frequency": "unknown",
+  "language": "en",
+  "verified": true,
+  "note": "Amsterdam-based. Runs open calls and grants for cross-border cultural work (Culture of Solidarity)."
+ },
+ {
+  "name": "Het Nieuwe Instituut monthly agenda",
+  "organisation": "Het Nieuwe Instituut",
+  "region": "national",
+  "site": "https://hetnieuweinstituut.nl",
+  "signup_url": "https://hetnieuweinstituut.nl/en/newsletter",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "exhibitions"
+  ],
+  "frequency": "monthly",
+  "language": "both",
+  "verified": true,
+  "note": "Pick 'Monthly agenda', which explicitly lists open calls. Strongest on design/digital culture, but several calls a year are open to artists."
+ },
+ {
+  "name": "Jan van Eyck Academie newsletter",
+  "organisation": "Jan van Eyck Academie",
+  "region": "Limburg",
+  "site": "https://www.janvaneyck.nl",
+  "signup_url": "https://www.janvaneyck.nl",
+  "how": "other: site is JS-only, so the sign-up could not be located; residency calls are also mirrored on e-flux and TransArtists",
+  "carries": [
+   "residencies",
+   "open calls"
+  ],
+  "frequency": "unknown",
+  "language": "en",
+  "verified": false,
+  "note": "Maastricht post-academic residency with a yearly call (deadline around 1 Dec). Check the site footer by hand."
+ },
+ {
+  "name": "Kunstloc Brabant nieuwsbrieven",
+  "organisation": "Kunstloc Brabant",
+  "region": "Noord-Brabant",
+  "site": "https://www.kunstlocbrabant.nl",
+  "signup_url": "https://www.kunstlocbrabant.nl/nieuwsbrief",
+  "how": "form",
+  "carries": [
+   "grants",
+   "open calls"
+  ],
+  "frequency": "weekly",
+  "language": "nl",
+  "verified": true,
+  "note": "Choose 'Trends & ontwikkelingen' (weekly), 'TalentHub Brabant' (professional makers) and 'Cultureel ondernemerschap'. Mentions financing options and occasional calls."
+ },
+ {
+  "name": "Kunstpunt Groningen nieuwsbrief",
+  "organisation": "Kunstpunt Groningen",
+  "region": "Groningen",
+  "site": "https://www.kunstpuntgroningen.nl",
+  "signup_url": "https://www.kunstpuntgroningen.nl/nieuwsbrief",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "commissions",
+   "grants",
+   "residencies",
+   "exhibitions"
+  ],
+  "frequency": "weekly",
+  "language": "nl",
+  "verified": true,
+  "note": "Every 2 weeks. The site keeps an excellent open-calls page (NL plus northern commissions, AIRs, grants). Newsletter inclusion of calls is likely but not stated."
+ },
+ {
+  "name": "K&C Drenthe nieuwsbrief Beeldende kunst",
+  "organisation": "Kunst & Cultuur Drenthe",
+  "region": "Drenthe",
+  "site": "https://www.kunstencultuur.nl",
+  "signup_url": "http://eepurl.com/gd2XUb",
+  "how": "form",
+  "carries": [
+   "grants",
+   "open calls"
+  ],
+  "frequency": "monthly",
+  "language": "nl",
+  "verified": true,
+  "note": "Visual-art list, monthly or every 2 months. Covers subsidy options and developments; K&C also publishes Drenthe open calls (e.g. Schatten in Drenthe)."
+ },
+ {
+  "name": "Keunstwurk mailing (kunstenaars & makers)",
+  "organisation": "Keunstwurk",
+  "region": "Friesland",
+  "site": "https://keunstwurk.nl",
+  "signup_url": "https://keunstwurk.nl/kunstenaarsenmakers/",
+  "how": "other: 'mail mij op' link in 'Blijf op de hoogte' block; address obfuscated, see keunstwurk.nl/contact/",
+  "carries": [
+   "open calls",
+   "grants"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": false,
+  "note": "Frisian support org (has run open calls, e.g. N359 art commission). Vraag & aanbod board is mostly music. Funding lives on stipe.frl."
+ },
+ {
+  "name": "Kunsthuis SYB newsletter",
+  "organisation": "Kunsthuis SYB",
+  "region": "Friesland",
+  "site": "https://www.kunsthuissyb.nl",
+  "signup_url": "https://eepurl.com/ghVp75",
+  "how": "form",
+  "carries": [
+   "residencies",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "both",
+  "verified": true,
+  "note": "Artist residency in Beetsterzwaag. The newsletter is the likely channel for residency application rounds (not confirmed on the page)."
+ },
+ {
+  "name": "CBK Zeeland digitale nieuwsbrief",
+  "organisation": "CBK Zeeland",
+  "region": "Zeeland",
+  "site": "https://www.cbkzeeland.nl",
+  "signup_url": "https://www.cbkzeeland.nl/actueel/digitale-nieuwsbrief.html",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "grants",
+   "prizes",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "nl",
+  "verified": true,
+  "note": "Tick 'Beeldende Kunst'. CBK runs open calls (Zeeuwse Lichting, GRENS|GEVALLEN), the Zeeuwse Kunstenaarsregeling and a vraag-en-aanbod page."
+ },
+ {
+  "name": "Marres newsletter",
+  "organisation": "Marres, Huis voor Hedendaagse Cultuur",
+  "region": "Limburg",
+  "site": "https://marres.org",
+  "signup_url": "https://marres.org/en/",
+  "how": "form",
+  "carries": [
+   "open calls",
+   "exhibitions"
+  ],
+  "frequency": "unknown",
+  "language": "both",
+  "verified": true,
+  "note": "Homepage form. Marres runs the Limburg Biennale open call for Limburg artists and program open calls."
+ }
+]

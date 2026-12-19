@@ -747,6 +747,35 @@ def dismiss_suggestion(d: DismissIn, c=Depends(con)):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------- newsletters
+
+@app.get("/api/newsletters", dependencies=[Depends(auth)])
+def list_newsletters(c=Depends(con)):
+    """Newsletters to subscribe to by hand, with the inbox address to use."""
+    from pipeline import newsletters
+    if newsletters.seed(c, db.now()):
+        c.commit()
+    return {"address": config.IMAP_USER, "items": newsletters.listing(c)}
+
+
+class LetterIn(BaseModel):
+    id: str
+    status: str
+
+
+@app.post("/api/newsletters/status", dependencies=[Depends(auth)])
+def newsletter_status(d: LetterIn, c=Depends(con)):
+    from pipeline import newsletters
+    try:
+        ok = newsletters.set_status(c, d.id, d.status, db.now())
+    except ValueError:
+        raise HTTPException(400, "status must be todo, subscribed or skip")
+    if not ok:
+        raise HTTPException(404, "No such newsletter")
+    c.commit()
+    return {"ok": True}
+
+
 @app.get("/api/sources/{name}/coverage", dependencies=[Depends(auth)])
 def source_coverage(name: str, q: str = "", c=Depends(con)):
     """What the program sees of a site: numbers, missed calls, and the pages

@@ -434,6 +434,11 @@ tr.covrow > td { background: var(--wash); }
 .suggest li .u small { display: block; color: var(--mute); font-size: 12px; }
 .suggest li .acts { display: flex; gap: 6px; flex: none; }
 .suggest li .btn { height: 28px; font-size: 12px; padding: 0 8px; }
+.suggest li a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+.nlhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 16px 8px; flex-wrap: wrap; }
+.nlhead .input { height: 28px; font-size: 12px; width: auto; }
+.nlhead code { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--canvas); border: 1px solid var(--line-muted); }
+.suggest .arriving { color: var(--ok, #3fb950); font-size: 12px; }
 
 /* second pass */
 .input, .qtools input, select.input, textarea.input { font-weight: 400; }
@@ -611,6 +616,15 @@ tr.covrow > td { background: var(--canvas); }
       <button class="btn" type="submit">Add source</button>
     </form>
     <p class="msg" id="addMsg" aria-live="polite"></p>
+    <details class="suggest" id="nlBox" hidden>
+      <summary>Newsletters to subscribe <span class="pill" id="nlCount">0</span>
+        <span class="msg">sign up by hand with the site's inbox address; the program reads what arrives every day</span></summary>
+      <div class="nlhead"><span class="msg" id="nlAddr"></span>
+        <select class="input" id="nlShow" aria-label="Show newsletters">
+          <option value="todo">To do</option><option value="subscribed">Subscribed</option>
+          <option value="skip">Skipped</option><option value="">All</option></select></div>
+      <ul id="nlList"></ul>
+    </details>
     <details class="suggest" id="sugBox" hidden>
       <summary>Suggested new sources <span class="pill" id="sugCount">0</span>
         <span class="msg">organisations that keep turning up in calls and newsletters, but that the program does not read yet</span></summary>
@@ -1169,7 +1183,53 @@ async function loadSources() {
   state.sources = await api("/api/sources");
   renderSources();
   loadSuggestions();
+  loadLetters();
 }
+let letters = { address: "", items: [] };
+async function loadLetters() {
+  try { letters = await api("/api/newsletters"); } catch (err) { return; }
+  renderLetters();
+}
+function renderLetters() {
+  const show = $("nlShow").value, items = letters.items;
+  const todo = items.filter(n => n.status === "todo").length;
+  $("nlBox").hidden = !items.length;
+  $("nlCount").textContent = todo;
+  if (todo && !$("nlBox").dataset.seen) { $("nlBox").open = true; $("nlBox").dataset.seen = "1"; }
+  $("nlAddr").innerHTML = letters.address
+    ? `Sign up with <code>${esc(letters.address)}</code> <button class="btn light" type="button" id="nlCopy">Copy</button>`
+    : "Set up the inbox first (windows\\connect-inbox.bat), then sign up with that Gmail address.";
+  const list = items.filter(n => !show || n.status === show);
+  $("nlList").innerHTML = list.length ? list.map(n => {
+    const mail = (n.how || "").startsWith("email:") ? n.how.slice(6).trim() : "";
+    const bits = [n.carries.join(", "), n.frequency !== "unknown" ? n.frequency : "", n.note,
+                  n.origin === "spotted" ? "spotted while reading their site" : ""].filter(Boolean);
+    const acts = n.status === "todo"
+      ? `${mail ? `<a class="btn light" href="mailto:${esc(mail)}?subject=${encodeURIComponent("Aanmelden nieuwsbrief")}">Write to ${esc(mail)}</a>`
+                : `<a class="btn light" href="${esc(n.signup_url || n.site)}" target="_blank" rel="noopener">Open sign-up</a>`}
+         <button class="btn light" type="button" data-nl="${esc(n.id)}" data-st="subscribed">Subscribed</button>
+         <button class="btn light" type="button" data-nl="${esc(n.id)}" data-st="skip">Skip</button>`
+      : `<button class="btn light" type="button" data-nl="${esc(n.id)}" data-st="todo">Undo</button>`;
+    return `<li><span class="u"><a href="${esc(n.site || n.signup_url)}" target="_blank" rel="noopener">${esc(n.name)}</a>
+      ${n.region ? `<span class="msg">${esc(n.region)}</span>` : ""}
+      ${n.arriving ? `<span class="arriving">${n.arriving} mail${n.arriving > 1 ? "s" : ""} arriving</span>` : ""}
+      <small>${bits.map(esc).join(" · ")}</small></span><span class="acts">${acts}</span></li>`;
+  }).join("") : `<li><span class="msg">Nothing here.</span></li>`;
+}
+$("nlShow").addEventListener("change", renderLetters);
+$("nlBox").addEventListener("click", async e => {
+  if (e.target.id === "nlCopy") {
+    try { await navigator.clipboard.writeText(letters.address); toast("Copied " + letters.address); } catch (err) {}
+    return;
+  }
+  const b = e.target.closest("[data-nl]");
+  if (!b) return;
+  await api("/api/newsletters/status", { method: "POST", body: { id: b.dataset.nl, status: b.dataset.st } });
+  const n = letters.items.find(x => x.id === b.dataset.nl);
+  if (n) n.status = b.dataset.st;
+  toast({ subscribed: "Marked as subscribed: ", skip: "Skipped: ", todo: "Back on the list: " }[b.dataset.st] + (n ? n.name : ""));
+  renderLetters();
+});
 async function loadSuggestions() {
   let list = [];
   try { list = await api("/api/sources/suggestions"); } catch (err) { return; }
