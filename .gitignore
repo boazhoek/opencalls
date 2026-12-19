@@ -1,0 +1,21 @@
+# Your own data stays on your computer and in the private data repository,
+# never in this public one. Only data/sources.csv and data/golden.csv are shared.
+data/*
+!data/sources.csv
+!data/golden.csv
+!data/README.md
+logs/*
+!logs/README.md
+data-repo/
+site-repo/
+frontend/calls.json
+frontend/feed.xml
+frontend/deadlines.ics
+frontend-visit/agenda.json
+frontend/.calls.live.json
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+__pycache__/
+.venv/
+.pytest_cache/

@@ -1,0 +1,8 @@
+trafilatura>=1.6
+pypdf>=4
+# Pinned: Crawl4AI is still 0.x and changes its interface between versions.
+# Test with `python3 tests/test_pipeline.py` before upgrading.
+crawl4ai==0.9.6
+# Admin page (python3 run.py admin)
+fastapi>=0.110
+uvicorn>=0.29

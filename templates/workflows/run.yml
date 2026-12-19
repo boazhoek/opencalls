@@ -1,0 +1,192 @@
+# Daily run, in the PUBLIC code repository. windows\put-online.bat sets all of this up.
+# The data and site repositories are checked out into data-repo/ and
+# site-repo/, next to this repository's own data/ folder.
+# Reads every source on GitHub's free machine, saves the results in the
+# PRIVATE data repository, updates the review issue there, refreshes the
+# website in the site repository, and on Mondays sends the weekly email.
+#
+# Needs (Settings > Secrets and variables > Actions):
+#   variables  DATA_REPO      e.g. boazhoek/opencalls-data
+#              SITE_REPO      e.g. boazhoek/opencalls-site
+#              AI_MODEL       optional, default anthropic:claude-haiku-5-5; a local model
+#                             such as gemma3:4b installs Ollama on the machine instead
+#              SITE_URL       optional, the website's address (links in feed, calendar, email)
+#   secrets    DATA_REPO_TOKEN  fine-grained token: data repo, Contents + Issues read/write
+#              SITE_REPO_TOKEN  fine-grained token: site repo, Contents read/write
+#              CONTACT_EMAIL    put in the user agent, so sites can reach you
+#              ANTHROPIC_API_KEY (or MISTRAL_API_KEY) for an online model
+#              SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, DIGEST_FROM, DIGEST_TO
+#                               optional: the weekly email (DIGEST_TO: addresses, comma-separated)
+name: Daily run
+
+on:
+  schedule:
+    - cron: "17 5 * * *"          # every day 05:17 UTC (6:17 in the Netherlands in winter)
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Only this source (name as in sources.csv); empty = all"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: write                   # only for the keepalive at the end
+
+concurrency:
+  group: daily-run
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350           # GitHub stops any job at 6 hours
+    env:
+      AI_MODEL: ${{ vars.AI_MODEL || vars.OLLAMA_MODEL || 'anthropic:claude-haiku-5-5' }}
+      EXTRACT_ENGINE: ${{ vars.EXTRACT_ENGINE || 'builtin' }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      CONTACT: ${{ secrets.CONTACT_EMAIL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+      LOCAL_AI: ${{ !startsWith(vars.AI_MODEL || vars.OLLAMA_MODEL || 'anthropic:', 'anthropic:') && !startsWith(vars.AI_MODEL || vars.OLLAMA_MODEL || 'anthropic:', 'mistral:') }}
+      OLLAMA_MODELS: /home/runner/.ollama/models
+      DATA_REPO: ${{ vars.DATA_REPO }}
+      HAS_SMTP: ${{ secrets.SMTP_HOST != '' }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Get the data (private)
+        id: data
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.DATA_REPO }}
+          token: ${{ secrets.DATA_REPO_TOKEN }}
+          path: data-repo
+
+      - name: Get the website
+        id: site
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.SITE_REPO }}
+          token: ${{ secrets.SITE_REPO_TOKEN }}
+          path: site-repo
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install the pipeline
+        run: |
+          pip install -r requirements.txt
+          # a browser only for sources marked js=yes
+          if python -c "import csv,sys; sys.exit(0 if any((r.get('js') or '').strip().lower() in ('yes','true','1') and (r.get('active') or '').strip().lower() in ('yes','true','1') for r in csv.DictReader(open('data-repo/sources.csv', encoding='utf-8'))) else 1)"; then
+            python -m playwright install --with-deps chromium
+          fi
+
+      - name: Keep the AI model between runs
+        if: ${{ env.LOCAL_AI == 'true' }}
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.ollama/models
+          key: ollama-${{ env.AI_MODEL }}
+
+      - name: Start Ollama
+        if: ${{ env.LOCAL_AI == 'true' }}
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama 2>/dev/null || true      # we run our own, with the cached models
+          nohup ollama serve > ollama.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:11434/api/version && break; sleep 2; done
+          ollama pull "$AI_MODEL"
+
+      - name: Remember when the run started
+        run: echo "START=$(date -u +%Y-%m-%dT%H:%M:%S+00:00)" >> "$GITHUB_ENV"
+
+      - name: Read the sources (the seven steps)
+        timeout-minutes: 300
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: |
+          python run.py --db data-repo/opencalls.sqlite run --sources data-repo/sources.csv \
+            ${SOURCE:+--source "$SOURCE"}
+
+      - name: Government publications (KOOP)
+        if: ${{ !inputs.source }}
+        continue-on-error: true
+        run: |
+          python collect_overheid.py --seen data-repo/overheid-seen.json --out new_calls.csv
+          if [ -s new_calls.csv ]; then python run.py --db data-repo/opencalls.sqlite import new_calls.csv; fi
+
+      - name: Save the results in the data repository
+        if: ${{ always() && steps.data.outcome == 'success' }}
+        run: |
+          cd data-repo
+          git config user.name "opencalls-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          [ -f overheid-seen.json ] && CARRY="--carry overheid-seen.json" || CARRY=""
+          python ../run.py sync --data . --role machine --since "$START" $CARRY \
+            --message "Daily run $(date -u +%Y-%m-%d)"
+
+      - name: Update the review issue
+        if: ${{ always() && steps.data.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          gh label create review -R "$DATA_REPO" --color 0E8A16 \
+            --description "Calls waiting for review" --force
+          NUM=$(gh issue list -R "$DATA_REPO" --label review --state open --json number -q '.[0].number')
+          if [ -n "$NUM" ]; then
+            gh issue view "$NUM" -R "$DATA_REPO" --json body -q .body > old.md
+            KEEP="--keep-ticks-from old.md"
+          else
+            KEEP=""
+          fi
+          python run.py --db data-repo/opencalls.sqlite report --out review.md $KEEP
+          if [ ! -s review.md ]; then
+            [ -n "$NUM" ] && gh issue close "$NUM" -R "$DATA_REPO" --comment "Nothing left to review." || true
+          elif [ -n "$NUM" ]; then
+            gh issue edit "$NUM" -R "$DATA_REPO" --body-file review.md
+          else
+            gh issue create -R "$DATA_REPO" --title "Review new open calls" \
+              --label review --body-file review.md
+          fi
+
+      - name: Refresh the website
+        if: ${{ always() && steps.data.outcome == 'success' && steps.site.outcome == 'success' }}
+        run: |
+          cd site-repo
+          git config user.name "opencalls-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd ..
+          python run.py publish --data data-repo --site site-repo --message "Daily run"
+
+      - name: Weekly email (Mondays, when the mail settings are there)
+        if: ${{ always() && steps.data.outcome == 'success' && github.event_name == 'schedule' && env.HAS_SMTP == 'true' }}
+        continue-on-error: true
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          DIGEST_FROM: ${{ secrets.DIGEST_FROM }}
+          DIGEST_TO: ${{ secrets.DIGEST_TO }}
+        run: |
+          if [ "$(date -u +%u)" != "1" ]; then echo "Not Monday: no email today."; exit 0; fi
+          START=$(date -u +%Y-%m-%dT%H:%M:%S+00:00)
+          python run.py --db data-repo/opencalls.sqlite digest
+          cd data-repo
+          python ../run.py sync --data . --role machine --since "$START" --message "Weekly email $(date -u +%Y-%m-%d)"
+
+      - name: Keep the schedule alive
+        # GitHub switches off schedules in repositories without activity for
+        # 60 days; switching the workflow on again resets that clock.
+        if: ${{ always() && github.event_name == 'schedule' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/run.yml/enable"
+
+      - name: Ollama log (when something went wrong)
+        if: ${{ failure() }}
+        run: tail -n 80 ollama.log || true

@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Calls Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a working desk. Queue on the left, the call and the page it
+   came from side by side on the right, so a decision takes one glance. */
+:root {
+  --paper: #ffffff; --ink: #1f1f1f; --mute: #6f6f73; --line: #e7e7ea; --wash: #f4f4f6;
+  --ok: #1d7a46; --warn: #9a5b00; --bad: #b42318; --mark: #fff1a8;
+  --font: "Figtree", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #151517; --ink: #f2f2f3; --mute: #a2a2a8; --line: #2c2c31; --wash: #1e1e22;
+    --ok: #5fd18e; --warn: #e5b45a; --bad: #ff8a7a; --mark: #5c4d00; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #151517; --ink: #f2f2f3; --mute: #a2a2a8; --line: #2c2c31; --wash: #1e1e22;
+  --ok: #5fd18e; --warn: #e5b45a; --bad: #ff8a7a; --mark: #5c4d00; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font: 400 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; display: flex; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* menu on the left */
+.side { width: 176px; flex: none; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; padding: 14px 10px; background: var(--paper); overflow: auto; }
+.tabs { display: flex; flex-direction: column; gap: 2px; }
+.tab { white-space: nowrap; border: 0; background: none; padding: 9px 12px; border-radius: 8px; cursor: pointer; color: var(--mute); font-weight: 500; display: flex; gap: 6px; align-items: center; justify-content: space-between; text-align: left; width: 100%; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { background: var(--wash); color: var(--ink); font-weight: 600; }
+.side .group { display: grid; gap: 6px; padding: 14px 2px 0; margin-top: 10px; border-top: 1px solid var(--line); }
+.side .btn { width: 100%; justify-content: center; }
+.side .status { font-size: 12px; color: var(--mute); padding: 0 4px; line-height: 1.4; white-space: pre-line; }
+.pill { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--ink); color: var(--paper); }
+.pill.warn { background: var(--bad); color: #fff; }
+.spacer { flex: 1; }
+.btn { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.btn.light { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn.light:hover { border-color: var(--ink); }
+.btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn.bad { background: transparent; color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.btn[disabled] { opacity: .45; cursor: default; }
+kbd { font: 600 11px var(--mono); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; opacity: .65; }
+@media (max-width: 860px) {
+  body { flex-direction: column; }
+  .side { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; }
+  .tabs { flex-direction: row; flex-wrap: wrap; }
+  .tab { width: auto; }
+  .side .group { border-top: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .side .btn { width: auto; }
+}
+
+.view { flex: 1; min-height: 0; display: none; }
+.view.on { display: flex; }
+
+/* review */
+.queue { width: 300px; flex: none; border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.qtools { padding: 12px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); }
+.seg { display: flex; background: var(--wash); border-radius: 8px; padding: 3px; }
+.seg button { flex: 1; border: 0; background: none; padding: 6px 4px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--mute); }
+.seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.input, .qtools input { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; background: var(--paper); }
+textarea.input { height: auto; min-height: 64px; padding: 8px 10px; resize: vertical; }
+.input:focus { border-color: var(--ink); outline: none; }
+.qlist { overflow: auto; flex: 1; }
+.qitem { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 12px 14px; cursor: pointer; }
+.qitem:hover { background: var(--wash); }
+.qitem[aria-current="true"] { background: var(--wash); box-shadow: inset 3px 0 0 var(--ink); }
+.qitem b { display: block; font-weight: 600; line-height: 1.3; }
+.qitem .sub { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; color: var(--mute); align-items: center; }
+.flag { color: var(--warn); font-weight: 600; }
+.qempty { padding: 32px 16px; color: var(--mute); text-align: center; }
+
+.detail { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 50vw); min-height: 0; }
+.form { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); position: relative; }
+.formbody { overflow: auto; padding: 20px 24px 24px; flex: 1; min-height: 0; }
+.form h1 { font-size: 22px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 6px; text-wrap: balance; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.chip { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--wash); }
+.chip.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.chip.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.chip.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.notes { background: color-mix(in srgb, var(--warn) 10%, transparent); color: var(--ink); border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; font-size: 13px; }
+.notes:empty { display: none; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.fields .wide { grid-column: 1 / -1; }
+.fields label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--mute); }
+.actions { flex: none; background: var(--paper); padding: 12px 24px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); }
+.bulk { flex: none; padding: 0 24px 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.bulk:empty { display: none; }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--mute); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.linkbtn:hover { color: var(--ink); }
+.menu { position: absolute; bottom: 64px; left: 24px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 6px; display: grid; min-width: 240px; box-shadow: 0 8px 28px rgba(0,0,0,.14); z-index: 5; }
+.moveSel { width: auto; font-size: 12px; padding: 4px 8px; height: auto; }
+.menu b { font-size: 12px; color: var(--mute); padding: 6px 10px 4px; font-weight: 600; }
+.menu button { border: 0; background: none; text-align: left; padding: 8px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+.menu button:hover, .menu button:focus-visible { background: var(--wash); }
+.fit { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 14px; margin: 14px 0 0; display: grid; gap: 10px; }
+.fit legend { font-size: 12px; font-weight: 700; padding: 0 4px; }
+.fitrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.fitrow label, .fit .lbl { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--mute); }
+.toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.tg { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
+.tg[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.rounds { font-size: 13px; margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; background: var(--wash); }
+.rounds:empty { display: none; }
+.dupes { font-size: 13px; margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--bad); }
+.dupes:empty { display: none; }
+.dupes ul { margin: 6px 0 0; padding-left: 18px; }
+.dupes li { margin: 4px 0; }
+.dupes button.merge { margin-left: 6px; font-size: 12px; padding: 2px 8px; }
+.fold { margin: 4px 0; color: var(--mute); font-size: 12px; }
+.fold summary { cursor: pointer; }
+.fold pre { white-space: pre-wrap; font: inherit; margin: 4px 0 0; }
+.why2 { color: var(--warn); font-weight: 600; }
+.msg { font-size: 13px; color: var(--mute); align-self: center; }
+#runState, #syncState { font-size: 12px; }
+#kindSeg button { white-space: nowrap; padding: 6px 10px; }
+.msg.err { color: var(--bad); }
+.pagepane { display: flex; flex-direction: column; min-height: 0; background: var(--wash); }
+.textview { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px; }
+.framebar { flex: none; display: flex; gap: 14px; align-items: center; padding: 8px 16px; font-size: 12px; color: var(--mute); border-bottom: 1px solid var(--line); background: var(--paper); }
+.framebar .linkbtn[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.framebar span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frame { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; }
+.pagepane h2 { font-size: 13px; font-weight: 600; color: var(--mute); margin: 0 0 4px; }
+.pagepane .src { font-size: 12px; color: var(--mute); margin: 0 0 8px; word-break: break-all; }
+.pagetext { white-space: pre-wrap; font-size: 14px; line-height: 1.6; max-width: 70ch; }
+mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
+mark.date { box-shadow: 0 0 0 1px var(--warn); }
+.nodetail { flex: 1; display: grid; place-items: center; color: var(--mute); padding: 40px; text-align: center; }
+@media (max-width: 1100px) { .detail { grid-template-columns: 1fr; overflow: auto; } .form { border-right: 0; } .pagepane { height: 85vh; } }
+@media (max-width: 760px) { #view-review { flex-direction: column; } .queue { width: auto; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--line); } .fields { grid-template-columns: 1fr; } }
+
+/* sources + runs */
+.page { flex: 1; overflow: auto; padding: 20px 24px 40px; }
+.page h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.tools .input { width: auto; min-width: 220px; }
+.kindtag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--wash); margin-left: 6px; color: var(--mute); }
+.costs { display: flex; gap: 24px; flex-wrap: wrap; margin: 0 0 18px; }
+.costs div { display: grid; }
+.costs b { font-size: 20px; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.costs span { font-size: 12px; color: var(--mute); }
+tr.rejected td { opacity: .5; }
+tr.ghead th { background: var(--paper); padding: 0; border-bottom: 1px solid var(--line); }
+tbody + tbody tr.ghead th { border-top: 6px solid var(--wash); }
+.gbar { display: flex; align-items: center; gap: 12px; padding: 10px 12px; flex-wrap: wrap; }
+.gbtn { border: 0; background: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--ink); padding: 0; }
+.gbtn::before { content: "▸"; font-size: 12px; color: var(--mute); transition: transform .12s; }
+.gbtn[aria-expanded="true"]::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .gbtn::before { transition: none; } }
+.gsum { font-size: 12px; color: var(--mute); font-weight: 500; }
+.gsum .bad { color: var(--bad); font-weight: 600; }
+.missed { color: var(--bad); font-weight: 600; }
+tr.covrow > td { background: var(--wash); padding: 14px 16px 18px; }
+.cov { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(320px, 1.4fr); gap: 20px; font-size: 13px; }
+.cov h3 { font-size: 13px; margin: 0 0 6px; }
+.cov .nums { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; }
+.cov .nums b { font-size: 16px; display: block; }
+.cov ul { list-style: none; margin: 0; padding: 0; }
+.cov li { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.cov li .u { overflow-wrap: anywhere; }
+.cov li .u small { display: block; color: var(--mute); }
+.cov .plist { max-height: 340px; overflow: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; }
+@media (max-width: 900px) { .cov { grid-template-columns: 1fr; } }
+.gbar .linkbtn { margin-left: auto; }
+.gbar .linkbtn + .linkbtn { margin-left: 0; }
+.page .lead { color: var(--mute); margin: 0 0 18px; max-width: 70ch; }
+.addform { display: grid; grid-template-columns: 1.2fr 2fr 1fr auto auto; gap: 8px; align-items: end; margin-bottom: 20px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.addform label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--mute); }
+.addform .check { display: flex; align-items: center; gap: 6px; height: 36px; color: var(--ink); font-weight: 500; }
+@media (max-width: 900px) { .addform { grid-template-columns: 1fr; } }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--mute); padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--wash); white-space: nowrap; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td .url { font-size: 12px; color: var(--mute); word-break: break-all; }
+td .why { font-size: 12px; color: var(--mute); max-width: 26ch; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.dot.ok { background: var(--ok); } .dot.warning, .dot.new { background: var(--warn); } .dot.broken { background: var(--bad); } .dot.paused { background: var(--line); }
+.switch { position: relative; width: 36px; height: 20px; border-radius: 999px; border: 0; background: var(--line); cursor: pointer; padding: 0; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); transition: transform .15s; }
+.switch[aria-checked="true"] { background: var(--ok); }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
+@media (prefers-reduced-motion: reduce) { .switch::after { transition: none; } }
+.log { font: 12px/1.6 var(--mono); background: var(--wash); border-radius: 12px; padding: 14px 16px; max-height: 360px; overflow: auto; white-space: pre-wrap; margin-bottom: 24px; min-height: 120px; }
+.runbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; font-size: 13px; z-index: 20; display: none; max-width: calc(100% - 32px); }
+.toast.on { display: block; }
+.addpage { display: grid; grid-template-columns: minmax(0, 720px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.addpage .lbl { font-size: 12px; font-weight: 600; color: var(--mute); display: block; margin-bottom: 4px; }
+.addrow { display: flex; gap: 8px; }
+.addrow .input { flex: 1; }
+.addread details { margin-top: 10px; font-size: 13px; }
+.addread summary { cursor: pointer; color: var(--mute); }
+.addread textarea, .addfields textarea { height: auto; padding: 8px 10px; resize: vertical; font: inherit; }
+.addread textarea { margin-top: 8px; }
+.found { margin: 6px 0 18px; display: grid; gap: 6px; }
+.found b { font-size: 12px; color: var(--mute); font-weight: 600; }
+.found button { text-align: left; border: 1px solid var(--line); background: var(--paper); border-radius: 10px; padding: 8px 12px; cursor: pointer; font-size: 13px; }
+.found button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.found button small { display: block; color: var(--mute); }
+.addfields { margin-top: 18px; }
+.addfields.is-item .op, .addfields:not(.is-item) .it { display: none; }
+.addfields label.check { display: flex; gap: 8px; align-items: center; font-weight: 400; color: var(--ink); font-size: 13px; }
+.addact { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.bm { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--line); }
+.bm h2, .addtext h2 { font-size: 15px; margin: 0 0 6px; }
+.bm .btn { margin-top: 10px; cursor: grab; }
+.addtext { position: sticky; top: 0; max-height: calc(100vh - 60px); display: flex; flex-direction: column; }
+.addtextbody { overflow: auto; white-space: pre-wrap; font-size: 13px; line-height: 1.5; background: var(--wash); border-radius: 10px; padding: 12px 14px; }
+@media (max-width: 1100px) { .addpage { grid-template-columns: 1fr; } .addtext { position: static; max-height: 420px; } }
+</style>
+</head>
+<body>
+
+<aside class="side" aria-label="Menu">
+  <nav class="tabs" role="tablist" aria-label="Sections" aria-orientation="vertical">
+    <button class="tab" role="tab" id="tab-review" aria-selected="true" aria-controls="view-review">Review <span class="pill" id="cNew">0</span></button>
+    <button class="tab" role="tab" id="tab-add" aria-selected="false" aria-controls="view-add">Add by hand</button>
+    <button class="tab" role="tab" id="tab-sources" aria-selected="false" aria-controls="view-sources">Sources <span class="pill warn" id="cBroken" hidden>0</span></button>
+    <button class="tab" role="tab" id="tab-finds" aria-selected="false" aria-controls="view-finds">Other finds <span class="pill" id="cFinds" hidden>0</span></button>
+    <button class="tab" role="tab" id="tab-runs" aria-selected="false" aria-controls="view-runs">Runs</button>
+  </nav>
+  <div class="group">
+    <button class="btn light" type="button" id="runNow">Run all sources</button>
+    <span class="status" id="runState"></span>
+  </div>
+  <div class="group">
+    <button class="btn light" type="button" id="getLatest" hidden>Get latest data</button>
+    <button class="btn light" type="button" id="publish">Update website</button>
+    <a class="btn" href="/" target="_blank" rel="noopener">View website</a>
+    <span class="status" id="syncState" hidden></span>
+  </div>
+</aside>
+<div class="main">
+
+<!-- REVIEW -->
+<section class="view on" id="view-review" role="tabpanel" aria-labelledby="tab-review">
+  <aside class="queue">
+    <div class="qtools">
+      <div class="seg" role="group" aria-label="Show">
+        <button type="button" data-review="New" aria-pressed="true">To review</button>
+        <button type="button" data-review="Approved" aria-pressed="false">Approved</button>
+        <button type="button" data-review="Rejected" aria-pressed="false">Rejected</button>
+        <button type="button" data-review="All" aria-pressed="false">All</button>
+      </div>
+      <input id="qsearch" type="search" placeholder="Search title, organiser, source" aria-label="Search calls">
+    </div>
+    <div class="qlist" id="qlist" aria-label="Calls"></div>
+  </aside>
+  <div class="detail" id="detail" hidden>
+    <form class="form" id="form" autocomplete="off">
+     <div class="formbody">
+      <h1 id="dTitle"></h1>
+      <div class="chips" id="dChips"></div>
+      <div class="notes" id="dNotes"></div>
+      <div class="rounds" id="dRounds"></div>
+      <div class="dupes" id="dDupes"></div>
+      <div class="fields">
+        <label class="wide" for="f-title">Title<input class="input" id="f-title" name="title"></label>
+        <label for="f-organizer">Organiser<input class="input" id="f-organizer" name="organizer"></label>
+        <label for="f-type">Type
+          <select class="input" id="f-type" name="type">
+            <option value="open call">Open call</option><option value="grant">Grant</option>
+            <option value="residency">Residency</option><option value="prize">Prize</option>
+            <option value="commission">Commission</option><option value="programme">Programme</option>
+            <option value="other">Other</option>
+          </select></label>
+        <label class="wide" for="f-timing">Timing
+          <select class="input" id="f-timing" name="timing">
+            <option value="">Not clear</option><option value="deadline">This round has a deadline</option>
+            <option value="rolling">Always open: apply any time</option><option value="recurring">Comes back (yearly or in rounds)</option>
+          </select></label>
+        <label for="f-deadline">Deadline (last day to apply)<input class="input" id="f-deadline" name="deadline" type="date"></label>
+        <label for="f-deadline_text">In words (e.g. "rounds in March and September")<input class="input" id="f-deadline_text" name="deadline_text"></label>
+        <label for="f-place">Place<input class="input" id="f-place" name="place"></label>
+        <label for="f-entry_fee">Entry fee<input class="input" id="f-entry_fee" name="entry_fee" placeholder="none"></label>
+        <label class="wide" for="f-who_can_apply">Who can apply<textarea class="input" id="f-who_can_apply" name="who_can_apply" rows="2"></textarea></label>
+        <label class="wide" for="f-pays_artist">Pays the artist<input class="input" id="f-pays_artist" name="pays_artist"></label>
+        <label class="wide" for="f-link">Link to the call<input class="input" id="f-link" name="link" type="url"></label>
+        <label class="wide" for="f-notes">Notes<textarea class="input" id="f-notes" name="notes" rows="2"></textarea></label>
+      </div>
+      <fieldset class="fit">
+        <legend>Who it fits (only what the page says)</legend>
+        <div class="fitrow">
+          <label for="f-applicant">Who applies
+            <select class="input" id="f-applicant"><option value="">Not said</option><option value="individual">Individual</option>
+              <option value="collective">Collective</option><option value="organisation">Organisation</option><option value="any">Anyone</option></select></label>
+          <label for="f-years_min">Min. years since diploma<input class="input" id="f-years_min" type="number" min="0" max="60"></label>
+          <label for="f-years_max">Max. years since diploma<input class="input" id="f-years_max" type="number" min="0" max="60"></label>
+          <label for="f-max_age">Max. age<input class="input" id="f-max_age" type="number" min="0" max="120"></label>
+          <label for="f-students_ok">Students
+            <select class="input" id="f-students_ok"><option value="">Not said</option><option value="1">May apply</option><option value="0">May not apply</option></select></label>
+          <label for="f-residence" style="grid-column: 1 / -1">Must live or work in<input class="input" id="f-residence" placeholder="Arnhem, Gelderland, Netherlands, anywhere"></label>
+        </div>
+        <div class="lbl">Fields<div class="toggles" id="t-fields"></div></div>
+        <div class="lbl">Offers<div class="toggles" id="t-offers"></div></div>
+      </fieldset>
+     </div>
+      <div class="menu" id="reasonMenu" role="menu" aria-label="Why reject" hidden></div>
+      <div class="actions">
+        <button class="btn ok" type="button" id="approve">Approve <kbd>A</kbd></button>
+        <button class="btn bad" type="button" id="reject" aria-haspopup="menu">Reject <kbd>R</kbd></button>
+        <button class="btn light" type="submit" id="save">Save <kbd>S</kbd></button>
+        <button class="btn light" type="button" id="moveBtn" aria-haspopup="menu">Not a call… <kbd>M</kbd></button>
+        <span class="msg" id="formMsg" aria-live="polite"></span>
+      </div>
+      <div class="bulk" id="bulk"></div>
+    </form>
+    <section class="pagepane" aria-label="What the page says">
+      <div class="framebar"><span id="frameNote">The page</span>
+        <button type="button" class="linkbtn" id="frameBack">Back to the call's page</button>
+        <button type="button" class="linkbtn" id="textToggle" aria-pressed="false">Text the program read</button>
+        <button type="button" class="linkbtn" id="frameReload">Reload</button>
+        <a class="linkbtn" id="frameOpen" href="#" target="_blank" rel="noopener">Open in a new tab</a></div>
+      <iframe class="frame" id="frame" title="The original page" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+      <div class="textview" id="textView" hidden><p class="src" id="pSrc"></p><div class="pagetext" id="pText"></div></div>
+    </section>
+  </div>
+  <div class="nodetail" id="nodetail"><p>Pick a call on the left.<br>Keys: <kbd>J</kbd> next, <kbd>K</kbd> previous, <kbd>A</kbd> approve, <kbd>R</kbd> reject.</p></div>
+</section>
+
+<!-- SOURCES -->
+<section class="view" id="view-sources" role="tabpanel" aria-labelledby="tab-sources">
+  <div class="page">
+    <h1>Sources</h1>
+    <p class="lead">The sites the program reads. A source that finds nothing for three runs in a row is marked broken: its address has probably changed.</p>
+    <form class="addform" id="addForm">
+      <label for="a-name">Name<input class="input" id="a-name" required placeholder="Museum Arnhem"></label>
+      <label for="a-url">News or agenda page<input class="input" id="a-url" type="url" required placeholder="https://www.museumarnhem.nl/nieuws"></label>
+      <label for="a-place">Place<input class="input" id="a-place" placeholder="Arnhem"></label>
+      <label class="check" for="a-js"><input type="checkbox" id="a-js"> Needs a browser (JavaScript site)</label>
+      <button class="btn" type="submit">Add source</button>
+    </form>
+    <p class="msg" id="addMsg" aria-live="polite"></p>
+    <div class="tools">
+      <select class="input" id="sgroup" aria-label="Group by">
+        <option value="region">Group by region</option><option value="health">Group by health</option><option value="kind">Group by kind</option>
+      </select>
+      <input class="input" id="ssearch" type="search" placeholder="Search name, place, address" aria-label="Search sources">
+      <select class="input" id="sfilter" aria-label="Show">
+        <option value="">All sources</option><option value="on">Switched on</option><option value="off">Paused</option>
+        <option value="problem">Broken or warning</option><option value="page">Single pages</option>
+      </select>
+      <span class="msg" id="scount"></span>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead id="srcHead"><tr><th>Health</th><th>Source</th><th>Pages</th><th>Calls</th><th title="Of the calls you decided on: the share you approved">Kept</th><th>Other finds</th><th>AI cost</th><th>Last run</th><th>On</th><th>Browser</th><th></th></tr></thead>
+        <tbody id="srcBody"></tbody><!-- one tbody per group follows -->
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- OTHER FINDS -->
+<section class="view" id="view-finds" role="tabpanel" aria-labelledby="tab-finds">
+  <div class="page">
+    <h1>Other finds</h1>
+    <p class="lead">Everything the program found besides calls. Exhibitions and events go to the second site (things to visit) unless you reject them. Paid work, studio space, news and results are kept for later.</p>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Kind" id="kindSeg"></div>
+      <input class="input" id="fsearch" type="search" placeholder="Search title, venue, place" aria-label="Search finds">
+      <label class="msg"><input type="checkbox" id="fShowRejected"> Show rejected</label>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>When</th><th>What</th><th>Where</th><th>Source</th><th>Move to</th><th></th></tr></thead>
+        <tbody id="findBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ADD BY HAND -->
+<section class="view" id="view-add" role="tabpanel" aria-labelledby="tab-add">
+  <div class="page addpage">
+    <div class="addmain">
+      <h1>Add by hand</h1>
+      <p class="lead">Found something yourself? Give the link and the program fills in what it can. You check it, then add it.</p>
+      <form id="addRead" class="addread">
+        <label for="addUrl" class="lbl">Link to the page</label>
+        <div class="addrow">
+          <input class="input" id="addUrl" type="url" placeholder="https://…" autocomplete="off">
+          <button class="btn" type="submit" id="addReadBtn">Read the page</button>
+        </div>
+        <details id="addPasteBox"><summary>Or paste the text (a newsletter, a post, a page that blocks programs)</summary>
+          <textarea class="input" id="addPaste" rows="6" placeholder="Paste the text here. Keep the link above if there is one."></textarea>
+        </details>
+        <p class="msg" id="addReadMsg" role="status"></p>
+      </form>
+
+      <div id="addFound" class="found" hidden></div>
+
+      <form id="addForm2" class="fields addfields" novalidate>
+        <label class="wide" for="ad-kind">What is it
+          <select class="input" id="ad-kind">
+            <option value="opportunity">Opportunity (open call, grant, residency, prize…)</option>
+            <option value="exhibition">Exhibition</option><option value="event">Event</option>
+            <option value="paid_work">Paid work</option><option value="studio_space">Studio space</option>
+            <option value="news">News</option><option value="result">Result</option>
+          </select></label>
+        <label class="wide" for="ad-title">Title<input class="input" id="ad-title" required></label>
+        <label for="ad-organizer">Organiser<input class="input" id="ad-organizer"></label>
+        <label for="ad-place">Place<input class="input" id="ad-place" placeholder="Town, or Nederland"></label>
+        <label class="wide" for="ad-link">Link<input class="input" id="ad-link" type="url" placeholder="https://…"></label>
+        <!-- opportunity -->
+        <label class="op" for="ad-type">Type
+          <select class="input" id="ad-type">
+            <option value="open call">Open call</option><option value="grant">Grant</option>
+            <option value="residency">Residency</option><option value="prize">Prize</option>
+            <option value="commission">Commission</option><option value="programme">Programme</option>
+            <option value="other">Other</option>
+          </select></label>
+        <label class="op" for="ad-timing">Timing
+          <select class="input" id="ad-timing">
+            <option value="deadline">One round with a deadline</option>
+            <option value="rolling">Always open: apply any time</option>
+            <option value="recurring">Comes back (yearly or in rounds)</option>
+          </select></label>
+        <label class="op" for="ad-deadline">Deadline<input class="input" id="ad-deadline" type="date"></label>
+        <label class="op" for="ad-deadline_text">In words<input class="input" id="ad-deadline_text" placeholder="e.g. rounds in March and September"></label>
+        <label class="op wide" for="ad-who_can_apply">Who can apply<textarea class="input" id="ad-who_can_apply" rows="2"></textarea></label>
+        <label class="op" for="ad-pays_artist">What it pays or offers<input class="input" id="ad-pays_artist"></label>
+        <label class="op" for="ad-entry_fee">Entry fee<input class="input" id="ad-entry_fee" placeholder="none, or the amount"></label>
+        <!-- other kinds -->
+        <label class="it" for="ad-venue">Venue<input class="input" id="ad-venue"></label>
+        <label class="it" for="ad-time_text">When, in words<input class="input" id="ad-time_text"></label>
+        <label class="it" for="ad-starts">Starts<input class="input" id="ad-starts" type="date"></label>
+        <label class="it" for="ad-ends">Ends<input class="input" id="ad-ends" type="date"></label>
+        <label class="it wide" for="ad-summary">In short<textarea class="input" id="ad-summary" rows="2"></textarea></label>
+        <!-- both -->
+        <label class="wide" for="ad-evidence">A sentence from the page (optional)<textarea class="input" id="ad-evidence" rows="2"></textarea></label>
+        <label class="wide" for="ad-notes">Your notes (not shown on the site)<input class="input" id="ad-notes"></label>
+        <label class="wide check op"><input type="checkbox" id="ad-watch"> Also watch this page, so the program notices the next round</label>
+        <div class="wide addact">
+          <button class="btn ok" type="submit" data-review="Approved">Add and approve</button>
+          <button class="btn light" type="button" id="addLater" data-review="New">Add to Review, check later</button>
+          <button class="linkbtn" type="button" id="addClear">Start over</button>
+        </div>
+        <p class="msg wide" id="addResult" role="status"></p>
+      </form>
+
+      <div class="bm">
+        <h2>Add from any page</h2>
+        <p class="msg">Drag this button to your browser's bookmarks bar. On a page with an open call, click it: this page opens with the link filled in and read. Select text first to send that text too (handy for posts and newsletters).</p>
+        <a class="btn light" id="bookmarklet" href="#" title="Drag me to your bookmarks bar">+ Open Calls</a>
+      </div>
+    </div>
+    <aside class="addtext" id="addTextBox" hidden>
+      <h2>What the program read</h2>
+      <div id="addText" class="addtextbody"></div>
+    </aside>
+  </div>
+</section>
+
+<!-- RUNS -->
+<section class="view" id="view-runs" role="tabpanel" aria-labelledby="tab-runs">
+  <div class="page">
+    <h1>Runs</h1>
+    <p class="lead">A run reads every active source: about 1 to 3 minutes per site, longer the first time. You can keep reviewing while it runs.</p>
+    <div class="costs" id="costs"></div>
+    <div class="runbar">
+      <button class="btn" type="button" id="runAll2">Run all sources</button>
+      <span class="msg" id="runResult"></span>
+    </div>
+    <div class="log" id="log" aria-live="polite">No run yet in this session.</div>
+    <h1 style="font-size:16px;margin-bottom:10px">History</h1>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Finished</th><th>Source</th><th>Pages found</th><th>Judged</th><th>Opened</th><th>New calls</th><th>Updated</th><th>Other finds</th><th>Tokens</th><th>Cost</th><th>Problem</th></tr></thead>
+        <tbody id="runBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const FIELDS = ["title","organizer","type","timing","deadline","deadline_text","place","entry_fee","who_can_apply","pays_artist","link","notes",
+                "applicant","years_min","years_max","max_age","students_ok","residence"];
+const TOGGLES = { fields: ["visual arts","design","music","film","performing arts","writing","all"],
+                  offers: ["money","exhibition","residency","commission","studio","training","other"] };
+const REASONS = ["event or workshop", "old edition", "not for artists", "duplicate", "other"];
+const KINDS = [["exhibition","Exhibitions"],["event","Events"],["paid_work","Paid work"],["studio_space","Studio space"],["news","News"],["result","Results"]];
+const state = { review: "New", q: "", list: [], key: null, call: null, dirty: false, tab: "review",
+                kind: "exhibition", fq: "", sq: "", sfilter: "", sources: [], sgroup: "region", open: null };
+const money = n => n == null ? "" : n === 0 ? "$0" : n < 0.01 ? "<$0.01" : "$" + n.toFixed(2);
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { "Content-Type": "application/json", "X-Admin-Request": "1" }, ...opts,
+                                body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `Request failed (${r.status})`);
+  return data;
+}
+function toast(text) { const t = $("toast"); t.textContent = text; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2600); }
+const fmtDate = s => s ? new Date(s + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+const fmtTime = s => s ? new Date(s).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "never";
+/* Why a call is flagged, in a few words (from the checks' notes) */
+const WHY = [[/is not on the page/, "deadline not on page"], [/words .* are not on the page/, "deadline words not on page"],
+             [/low AI confidence/, "AI unsure"], [/unreadable date/, "date unreadable"], [/old page|old: only mentions/, "old edition"],
+             [/deadline changed/, "deadline changed"], [/without a year/, "no year on page"], [/gives deadline/, "other page disagrees"]];
+const reasons = c => WHY.filter(([re]) => re.test(c.notes || "")).map(([, label]) => label);
+const flagged = c => reasons(c).length > 0;
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  state.tab = name;
+  for (const t of ["review", "add", "sources", "finds", "runs"]) {
+    $("tab-" + t).setAttribute("aria-selected", t === name);
+    $("view-" + t).classList.toggle("on", t === name);
+  }
+  if (name === "add") setTimeout(() => $("addUrl").focus(), 0);
+  if (name === "sources") loadSources();
+  if (name === "finds") loadFinds();
+  if (name === "runs") { loadRuns(); pollRun(); }
+}
+for (const t of ["review", "add", "sources", "finds", "runs"]) $("tab-" + t).addEventListener("click", () => showTab(t));
+
+/* ---------- summary ---------- */
+async function loadSummary() {
+  try {
+    const s = await api("/api/summary");
+    $("cNew").textContent = s.new;
+    const broken = s.sources_broken;
+    $("cBroken").hidden = !broken; $("cBroken").textContent = broken;
+    $("cFinds").hidden = !s.items_auto; $("cFinds").textContent = s.items_auto;
+    const week = s.cost && s.cost.week.usd ? `\nAI this week ${money(s.cost.week.usd)}` : "";
+    $("runState").textContent = (s.running ? "Run in progress…" : (s.last_run ? `Last run ${fmtTime(s.last_run)}` : "No runs yet")) + week;
+    $("runNow").disabled = $("runAll2").disabled = s.running;
+  } catch (e) { $("runState").textContent = e.message; }
+}
+
+/* ---------- review queue ---------- */
+async function loadList(keepKey = true) {
+  const params = new URLSearchParams({ review: state.review, q: state.q });
+  state.list = await api("/api/calls?" + params);
+  const box = $("qlist");
+  if (!state.list.length) {
+    box.innerHTML = `<div class="qempty">${state.review === "New" ? "Nothing left to review. Run the sources to look for new calls." : "No calls here."}</div>`;
+  } else {
+    box.innerHTML = state.list.map(c => `
+      <button class="qitem" type="button" data-key="${esc(c.key)}" aria-current="${c.key === state.key}">
+        <b>${esc(c.title)}</b>
+        <span class="sub"><span>${esc(c.organizer)}</span>
+          <span>${c.deadline ? fmtDate(c.deadline) : esc(c.deadline_text || "no date")}</span>
+          ${c.status === "Closed" ? "<span>Closed</span>" : ""}
+          ${c.dup ? `<span class="pill warn">possible duplicate</span>` : ""}
+          ${reasons(c).slice(0, 2).map(r => `<span class="flag">${esc(r)}</span>`).join("")}
+          ${c.reject_reason && c.review === "Rejected" ? `<span>rejected: ${esc(c.reject_reason)}</span>` : ""}</span>
+      </button>`).join("");
+  }
+  if (!keepKey || !state.list.some(c => c.key === state.key)) {
+    state.list.length ? openCall(state.list[0].key) : closeDetail();
+  }
+}
+function closeDetail() { state.key = null; state.call = null; $("detail").hidden = true; $("nodetail").hidden = false; }
+
+/* Split the stored page text into what to read and what to fold away:
+   the run of short menu lines at the top, and short lines that repeat. */
+function foldText(text) {
+  const lines = text.split("\n");
+  const seen = {}; lines.forEach(l => { const k = l.trim(); if (k) seen[k] = (seen[k] || 0) + 1; });
+  const firstReal = lines.findIndex(l => l.trim().length >= 60);
+  const parts = []; let cur = null;
+  lines.forEach((l, i) => {
+    const t = l.trim();
+    const noise = (firstReal > 0 && i < firstReal && t.length < 40) || (t.length > 0 && t.length < 30 && seen[t] > 1);
+    const kind = noise ? "fold" : "keep";
+    if (!t && cur) { cur.lines.push(l); return; }
+    if (!cur || cur.kind !== kind) { cur = { kind, lines: [] }; parts.push(cur); }
+    cur.lines.push(l);
+  });
+  return parts.map(p => ({ kind: p.kind, text: p.lines.join("\n").replace(/\n{3,}/g, "\n\n") }));
+}
+function pageHtml(text, call) {
+  return foldText(text).map(p => {
+    if (p.kind === "keep") return highlight(p.text, call);
+    const n = p.text.split("\n").filter(l => l.trim()).length;
+    return n ? `<details class="fold"><summary>${n} line${n === 1 ? "" : "s"} of menu text</summary><pre>${esc(p.text)}</pre></details>` : "";
+  }).join("");
+}
+
+function highlight(text, call) {
+  let html = esc(text);
+  const marks = [];
+  if (call.evidence) {
+    const ev = call.evidence.replace(/^"|"$/g, "").trim();
+    if (ev.length > 8) marks.push({ s: esc(ev), cls: "" });
+  }
+  if (call.deadline) {
+    const d = new Date(call.deadline + "T00:00");
+    const nl = ["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"][d.getMonth()];
+    const en = d.toLocaleDateString("en-GB", { month: "long" });
+    const day = d.getDate(), dd = String(day).padStart(2, "0"), mm = String(d.getMonth() + 1).padStart(2, "0"), y = d.getFullYear();
+    for (const s of [`${day} ${nl} ${y}`, `${day} ${en} ${y}`, `${dd}-${mm}-${y}`, `${day}-${d.getMonth() + 1}-${y}`, `${y}-${mm}-${dd}`, `${day} ${nl}`, `${day} ${en}`])
+      marks.push({ s: esc(s), cls: "date" });
+  }
+  for (const m of marks) {
+    const i = html.toLowerCase().indexOf(m.s.toLowerCase());
+    if (i >= 0 && !html.slice(Math.max(0, i - 30), i).includes("<mark")) {
+      html = html.slice(0, i) + `<mark class="${m.cls}">` + html.slice(i, i + m.s.length) + "</mark>" + html.slice(i + m.s.length);
+    }
+  }
+  return html;
+}
+
+async function openCall(key) {
+  if (state.dirty && !(await confirmLeave())) return;
+  try { state.call = await api("/api/calls/" + encodeURIComponent(key)); }
+  catch (e) { toast(e.message); return loadList(false); }
+  state.key = key; state.dirty = false;
+  const c = state.call;
+  $("detail").hidden = false; $("nodetail").hidden = true;
+  $("dTitle").textContent = c.title;
+  const chips = [];
+  chips.push(`<span class="chip ${c.review === "Approved" ? "ok" : c.review === "Rejected" ? "bad" : ""}">${esc(c.review)}</span>`);
+  chips.push(`<span class="chip ${c.status === "Open" ? "ok" : c.status === "Check" ? "warn" : ""}">${esc(c.status)}</span>`);
+  if (c.confidence != null) chips.push(`<span class="chip ${c.confidence < 0.5 ? "warn" : ""}">AI ${Math.round(c.confidence * 100)}% sure</span>`);
+  chips.push(`<span class="chip">via ${esc(c.found_via)}</span>`);
+  $("dChips").innerHTML = chips.join("");
+  $("dNotes").textContent = c.notes || "";
+  for (const f of FIELDS) { const el = $("f-" + f); el.value = c[f] == null ? "" : String(c[f]); }
+  if (![...$("f-type").options].some(o => o.value === c.type)) $("f-type").value = "other";
+  $("pSrc").textContent = (c.link || "") + (c.page_checked ? `  (read ${fmtTime(c.page_checked)})` : "");
+  loadFrame(c);
+  showText(false);
+  $("pText").innerHTML = c.page_text ? pageHtml(c.page_text, c)
+    : `<span class="msg">No page text stored for this call (it came from an import, or was found before page text was kept). Use "Open the page".</span>`;
+  $("textView").scrollTop = 0;
+  $("form").querySelector(".formbody").scrollTop = 0;
+  // fit toggles, earlier rounds, bulk actions
+  for (const g of ["fields", "offers"]) {
+    const on = new Set((c[g] || "").split(", ").filter(Boolean));
+    $("t-" + g).innerHTML = TOGGLES[g].map(v => `<button type="button" class="tg" data-group="${g}" data-v="${esc(v)}" aria-pressed="${on.has(v)}">${esc(v)}</button>`).join("");
+  }
+  $("dRounds").innerHTML = (c.rounds || []).length ? "Other rounds of this call: " + c.rounds.map(r =>
+    `<button type="button" class="linkbtn" data-open="${esc(r.key)}">${esc(r.title)}</button> (${r.deadline ? fmtDate(r.deadline) : "no date"}, ${esc(r.review.toLowerCase())})`).join(", ") : "";
+  $("dDupes").innerHTML = (c.duplicates || []).length ? "This may be the same call as:<ul>" + c.duplicates.map(d =>
+    `<li><button type="button" class="linkbtn" data-open="${esc(d.key)}">${esc(d.title)}</button> · ${esc(d.organizer || "")} · ${d.deadline ? fmtDate(d.deadline) : "no date"} · ${esc(d.review.toLowerCase())}
+      <button type="button" class="btn light merge" data-merge="${esc(d.key)}" title="Keep that one, add this one's sources and details to it">Merge into that one</button></li>`).join("") + "</ul>" : "";
+  renderBulk();
+  $("reasonMenu").hidden = true;
+  $("formMsg").textContent = ""; $("formMsg").className = "msg";
+  document.querySelectorAll(".qitem").forEach(b => b.setAttribute("aria-current", b.dataset.key === key));
+}
+async function mergeInto(into) {
+  try {
+    await api("/api/calls/" + encodeURIComponent(state.key) + "/merge", { method: "POST", body: { into } });
+    state.dirty = false;
+    await loadList(true);
+    await openCall(into);           // show the one that was kept
+    $("formMsg").className = "msg"; $("formMsg").textContent = "Merged: this entry now has both sources.";
+  } catch (err) { $("formMsg").className = "msg err"; $("formMsg").textContent = err.message; }
+}
+function confirmLeave() {
+  $("formMsg").className = "msg err"; $("formMsg").textContent = "You have unsaved changes: save them, or press the call again to drop them.";
+  const had = state.dirty; state.dirty = false; return Promise.resolve(!had);
+}
+
+function changedFields() {
+  const out = {};
+  for (const f of FIELDS) { const v = $("f-" + f).value.trim(); if (v !== (state.call[f] == null ? "" : String(state.call[f]))) out[f] = v; }
+  for (const g of ["fields", "offers"]) {
+    const v = [...$("t-" + g).querySelectorAll('.tg[aria-pressed="true"]')].map(b => b.dataset.v).join(", ");
+    if (v !== (state.call[g] || "")) out[g] = v;
+  }
+  return out;
+}
+async function saveCall(review, reason) {
+  if (!state.call) return;
+  const fields = changedFields();
+  $("reasonMenu").hidden = true;
+  try {
+    const updated = await api("/api/calls/" + encodeURIComponent(state.key), { method: "PATCH", body: { fields, review, reason: reason || null } });
+    state.dirty = false;
+    const idx = state.list.findIndex(c => c.key === state.key);
+    if (review && review !== state.review && state.review !== "All") {
+      toast(review === "Approved" ? `Approved: ${updated.title}` : `Rejected (${reason || "other"}): ${updated.title}`);
+      const next = state.list[idx + 1] || state.list[idx - 1];
+      state.key = next ? next.key : null;
+      await loadList(true);
+      if (next) openCall(next.key);
+    } else {
+      state.call = updated; await loadList(true); openCall(state.key);
+      toast(review ? `Marked ${review}` : (Object.keys(fields).length ? "Changes saved" : "Nothing changed"));
+    }
+    loadSummary();
+  } catch (e) { $("formMsg").className = "msg err"; $("formMsg").textContent = e.message; }
+}
+$("approve").addEventListener("click", () => saveCall("Approved"));
+
+/* The original page inside the panel: fetched by the admin, shown without
+   scripts, scrolled to the quote. */
+function loadFrame(c, force = false) {
+  const f = $("frame");
+  $("frameOpen").href = c.link || "#";
+  $("frameNote").textContent = c.link ? "The page itself: " + c.link.replace(/^https?:\/\/(www\.)?/, "") : "No link";
+  if (!c.link) { f.removeAttribute("src"); return; }
+  const src = "/api/page?" + new URLSearchParams({ url: c.link, mark: (c.evidence || "").slice(0, 200) }) + "#oc-mark";
+  if (force || f.getAttribute("src") !== src) { f.setAttribute("src", "about:blank"); setTimeout(() => f.setAttribute("src", src), 10); }
+}
+$("frameReload").addEventListener("click", () => state.call && loadFrame(state.call, true));
+$("frameBack").addEventListener("click", () => state.call && loadFrame(state.call, true));
+/* Switch between the page itself and the text the program read */
+function showText(on) {
+  $("textToggle").setAttribute("aria-pressed", on);
+  $("textView").hidden = !on; $("frame").hidden = on;
+  if (on) { const m = $("pText").querySelector("mark:not(.date)") || $("pText").querySelector("mark");
+            if (m) $("textView").scrollTop = Math.max(0, m.offsetTop - $("textView").offsetTop - 120); }
+}
+$("textToggle").addEventListener("click", () => showText($("textToggle").getAttribute("aria-pressed") !== "true"));
+
+/* Reject asks why (keys 1-5). The same menu serves the bulk buttons. */
+let menuTarget = null;   // null: this call; {link} or {source}: many
+function openReasons(target = null) {
+  menuTarget = target;
+  const m = $("reasonMenu");
+  const what = target ? (target.link ? "Reject every new call from this page" : `Reject every new call from ${target.source}`) : "Why reject?";
+  m.innerHTML = `<b>${esc(what)}</b>` + REASONS.map((r, i) => `<button type="button" role="menuitem" data-reason="${esc(r)}">${esc(r)} <kbd>${i + 1}</kbd></button>`).join("");
+  m.hidden = false; m.querySelector("button").focus();
+}
+$("reject").addEventListener("click", () => openReasons(null));
+
+/* Not a call: move it to the other finds, in the right kind (keys 1-6) */
+function openMove() {
+  menuTarget = "move";
+  const m = $("reasonMenu");
+  m.innerHTML = `<b>This is actually…</b>` + KINDS.map(([k, label], i) =>
+    `<button type="button" role="menuitem" data-move="${k}">${label} <kbd>${i + 1}</kbd></button>`).join("");
+  m.hidden = false; m.querySelector("button").focus();
+}
+$("moveBtn").addEventListener("click", openMove);
+async function moveCall(kind) {
+  $("reasonMenu").hidden = true;
+  try {
+    await api("/api/calls/" + encodeURIComponent(state.key) + "/move", { method: "POST", body: { kind } });
+    const label = KINDS.find(k => k[0] === kind)[1];
+    toast(`Moved to ${label}: ${state.call.title}`);
+    state.key = null; await loadList(false); loadSummary();
+  } catch (e) { toast(e.message); }
+}
+$("reasonMenu").addEventListener("click", e => {
+  const b = e.target.closest("[data-reason]"); if (b) pickReason(b.dataset.reason);
+  const mv = e.target.closest("[data-move]"); if (mv) moveCall(mv.dataset.move);
+});
+async function pickReason(reason) {
+  $("reasonMenu").hidden = true;
+  if (!menuTarget) return saveCall("Rejected", reason);
+  try {
+    const r = await api("/api/calls/bulk", { method: "POST", body: { review: "Rejected", reason, ...menuTarget } });
+    toast(`Rejected ${r.changed} call${r.changed === 1 ? "" : "s"} (${reason})`);
+    state.key = null; await loadList(false); loadSummary();
+  } catch (e) { toast(e.message); }
+}
+function renderBulk() {
+  const c = state.call, same = state.list.filter(x => x.review === "New");
+  const fromPage = same.filter(x => x.link === c.link).length;
+  const fromSource = c.source ? same.filter(x => x.source === c.source).length : 0;
+  const out = [];
+  if (fromPage > 1) out.push(`<button type="button" class="linkbtn" data-bulk="link">Reject all ${fromPage} from this page…</button>`);
+  if (fromSource > fromPage && fromSource > 1) out.push(`<button type="button" class="linkbtn" data-bulk="source">Reject all ${fromSource} new from ${esc(c.source)}…</button>`);
+  $("bulk").innerHTML = out.join("");
+}
+$("bulk").addEventListener("click", e => {
+  const b = e.target.closest("[data-bulk]"); if (!b) return;
+  openReasons(b.dataset.bulk === "link" ? { link: state.call.link } : { source: state.call.source });
+});
+$("form").addEventListener("click", e => {
+  const t = e.target.closest(".tg");
+  if (t) { t.setAttribute("aria-pressed", t.getAttribute("aria-pressed") !== "true"); state.dirty = true; $("formMsg").textContent = "Unsaved changes"; }
+  const m = e.target.closest("[data-merge]");
+  if (m) { mergeInto(m.dataset.merge); return; }
+  const o = e.target.closest("[data-open]");
+  if (o) { state.review = "All"; document.querySelectorAll(".seg button[data-review]").forEach(x => x.setAttribute("aria-pressed", x.dataset.review === "All")); loadList(true).then(() => openCall(o.dataset.open)); }
+});
+$("form").addEventListener("submit", e => { e.preventDefault(); saveCall(null); });
+$("form").addEventListener("input", () => { state.dirty = true; $("formMsg").className = "msg"; $("formMsg").textContent = "Unsaved changes"; });
+$("qlist").addEventListener("click", e => { const b = e.target.closest(".qitem"); if (b) openCall(b.dataset.key); });
+document.querySelectorAll(".seg button[data-review]").forEach(b => b.addEventListener("click", () => {
+  state.review = b.dataset.review;
+  document.querySelectorAll(".seg button[data-review]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  loadList(false);
+}));
+let qt; $("qsearch").addEventListener("input", e => { clearTimeout(qt); qt = setTimeout(() => { state.q = e.target.value.trim(); loadList(false); }, 200); });
+
+document.addEventListener("keydown", e => {
+  if (state.tab !== "review" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (typing && e.key !== "Escape") return;
+  if (e.key === "Escape") { document.activeElement.blur(); $("reasonMenu").hidden = true; return; }
+  if (!$("reasonMenu").hidden && menuTarget === "move" && /^[1-6]$/.test(e.key)) { e.preventDefault(); moveCall(KINDS[+e.key - 1][0]); return; }
+  if (!$("reasonMenu").hidden && /^[1-5]$/.test(e.key)) { e.preventDefault(); pickReason(REASONS[+e.key - 1]); return; }
+  const idx = state.list.findIndex(c => c.key === state.key);
+  if (e.key === "j" && state.list[idx + 1]) openCall(state.list[idx + 1].key);
+  else if (e.key === "k" && idx > 0) openCall(state.list[idx - 1].key);
+  else if (e.key === "a") saveCall("Approved");
+  else if (e.key === "r") openReasons(null);
+  else if (e.key === "m") openMove();
+  else if (e.key === "s") saveCall(null);
+  else return;
+  e.preventDefault();
+});
+
+/* ---------- sources ---------- */
+async function loadSources() {
+  state.sources = await api("/api/sources");
+  renderSources();
+}
+/* Which province a source belongs to, from its place */
+const PROVINCE = {};
+for (const [prov, towns] of Object.entries({
+  "Gelderland": "arnhem,nijmegen,apeldoorn,zutphen,ede,wageningen,doetinchem,tiel,harderwijk,culemborg,winterswijk,gelderland",
+  "Overijssel": "deventer,enschede,almelo,diepenheim,zwolle,hengelo,kampen,overijssel",
+  "Utrecht": "utrecht,amersfoort",
+  "Noord-Holland": "amsterdam,haarlem,vijfhuizen,hoorn,alkmaar,zaandam,noord-holland",
+  "Zuid-Holland": "den haag,rotterdam,delft,leiden,dordrecht,zoetermeer,schiedam,zuid-holland",
+  "Noord-Brabant": "tilburg,breda,helmond,eindhoven,den bosch,'s-hertogenbosch,noord-brabant,brabant",
+  "Limburg": "maastricht,heerlen,venlo,sittard,limburg",
+  "Zeeland": "middelburg,terneuzen,vlissingen,burgh-haamstede,zeeland",
+  "Groningen": "groningen",
+  "Friesland": "leeuwarden,beetsterzwaag,friesland,fryslân",
+  "Drenthe": "assen,emmen,drenthe",
+  "Flevoland": "almere,lelystad,flevoland" }))
+  for (const t of towns.split(",")) PROVINCE[t] = prov;
+function regionOf(s) {
+  const first = (s.place || "").split(/[\/,]/)[0].trim().toLowerCase();
+  if (!first || /^(nederland|netherlands|nl)$/.test(first)) return "Netherlands-wide";
+  return PROVINCE[first] || "Other places";
+}
+const REGION_ORDER = ["Netherlands-wide", "Gelderland", "Overijssel", "Utrecht", "Noord-Holland", "Zuid-Holland",
+  "Noord-Brabant", "Limburg", "Zeeland", "Groningen", "Friesland", "Drenthe", "Flevoland", "Other places"];
+function groupOf(s) {
+  if (state.sgroup === "health") return { ok: "Working", new: "Not run yet", warning: "Warnings", broken: "Broken", paused: "Paused" }[s.health] || s.health;
+  if (state.sgroup === "kind") return s.kind === "page" ? "Single pages (watched)" : "Sites (pages found)";
+  return regionOf(s);
+}
+function groupRank(g) {
+  const order = state.sgroup === "health" ? ["Broken", "Warnings", "Not run yet", "Working", "Paused"]
+    : state.sgroup === "kind" ? ["Sites (pages found)", "Single pages (watched)"] : REGION_ORDER;
+  const i = order.indexOf(g); return i < 0 ? 99 : i;
+}
+function renderSources() {
+  const q = state.sq.toLowerCase(), f = state.sfilter;
+  const rows = state.sources.filter(s =>
+    (!q || [s.name, s.place, s.url, s.notes].join(" ").toLowerCase().includes(q)) &&
+    (!f || (f === "on" && s.active) || (f === "off" && !s.active) || (f === "page" && s.kind === "page") ||
+     (f === "problem" && /broken|warning/.test(s.health))));
+  $("scount").textContent = `${rows.length} of ${state.sources.length} sources, ${state.sources.filter(s => s.active).length} switched on`;
+  // groups: open by default where something is switched on; all open while searching
+  const groups = new Map();
+  for (const s of rows) { const g = groupOf(s); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(s); }
+  if (!state.open) state.open = new Set([...groups].filter(([, l]) => l.some(s => s.active)).map(([g]) => g));
+  const table = $("srcBody").closest("table");
+  table.querySelectorAll("tbody").forEach(tb => tb.remove());
+  const sorted = [...groups].sort((a, b) => groupRank(a[0]) - groupRank(b[0]) || a[0].localeCompare(b[0]));
+  if (!sorted.length) {
+    table.insertAdjacentHTML("beforeend", `<tbody id="srcBody"><tr><td colspan="11" class="msg">${state.sources.length ? "No source matches." : "No sources yet: add one above."}</td></tr></tbody>`);
+    return;
+  }
+  sorted.forEach(([g, list], gi) => {
+    list.sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name));
+    const open = !!q || state.open.has(g);
+    const on = list.filter(s => s.active).length, bad = list.filter(s => s.health === "broken").length;
+    const kept = list.reduce((n, s) => n + (s.approved || 0), 0), cost = list.reduce((n, s) => n + (s.cost_usd || 0), 0);
+    const head = `<tr class="ghead"><th colspan="11"><div class="gbar">
+        <button type="button" class="gbtn" data-group="${esc(g)}" aria-expanded="${open}">${esc(g)}</button>
+        <span class="gsum">${list.length} source${list.length === 1 ? "" : "s"} · ${on} on${bad ? ` · <span class="bad">${bad} broken</span>` : ""}${kept ? ` · ${kept} calls kept` : ""}${cost ? ` · ${money(cost)}` : ""}</span>
+        ${on < list.length ? `<button type="button" class="linkbtn" data-all="on" data-g="${esc(g)}">Switch all on</button>` : ""}
+        ${on ? `<button type="button" class="linkbtn" data-all="off" data-g="${esc(g)}">Pause all</button>` : ""}
+      </div></th></tr>`;
+    const body = open ? list.map(srcRow).join("") : "";
+    table.insertAdjacentHTML("beforeend", `<tbody ${gi === 0 ? 'id="srcBody"' : ""} data-g="${esc(g)}">${head}${body}</tbody>`);
+  });
+  state.visibleGroups = Object.fromEntries(sorted.map(([g, l]) => [g, l.map(s => s.name)]));
+  if (state.cov) loadCoverage();
+}
+function srcRow(s) {
+  return `
+    <tr>
+      <td><span class="dot ${s.health}"></span>${esc(s.health)}<div class="why">${esc(s.health_reason)}</div></td>
+      <td><b>${esc(s.name)}</b>${s.kind === "page" ? '<span class="kindtag">single page</span>' : ""}${s.place ? ` <span class="msg">${esc(s.place)}</span>` : ""}
+          <div class="url"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a></div>
+          ${s.notes ? `<div class="why">${esc(s.notes)}</div>` : ""}</td>
+      <td>${s.pages_known}<div class="why">${s.pages_relevant} look like calls</div></td>
+      <td>${s.calls}${s.missed ? `<div class="why missed" title="Calls on this site that were found somewhere else first">${s.missed} missed</div>` : ""}</td>
+      <td>${s.accepted_share == null ? '<span class="msg">–</span>' : Math.round(s.accepted_share * 100) + "%"}<div class="why">${s.approved} kept, ${s.rejected} rejected</div></td>
+      <td>${s.items || 0}</td>
+      <td>${money(s.cost_usd)}</td>
+      <td>${fmtTime(s.last_run)}</td>
+      <td><button class="switch" type="button" role="switch" aria-checked="${!!s.active}" aria-label="Read ${esc(s.name)}" data-src="${esc(s.name)}" data-field="active"></button></td>
+      <td><button class="switch" type="button" role="switch" aria-checked="${!!s.js}" aria-label="${esc(s.name)} needs a browser" data-src="${esc(s.name)}" data-field="js"></button></td>
+      <td style="white-space:nowrap"><button class="btn light" type="button" data-run="${esc(s.name)}" ${s.active ? "" : "disabled"}>Run</button>
+          <button class="btn light" type="button" data-edit="${esc(s.name)}" data-url="${esc(s.url)}">Change address</button>
+          <button class="btn light" type="button" data-cov="${esc(s.name)}" aria-expanded="${state.cov === s.name}">Coverage</button></td>
+    </tr>${state.cov === s.name ? `<tr class="covrow"><td colspan="11" id="covBox"><span class="msg">Loading…</span></td></tr>` : ""}
+    </tr>`;
+}
+$("sgroup").addEventListener("change", e => { state.sgroup = e.target.value; state.open = null; renderSources(); });
+let st2; $("ssearch").addEventListener("input", e => { clearTimeout(st2); st2 = setTimeout(() => { state.sq = e.target.value.trim(); renderSources(); }, 150); });
+$("sfilter").addEventListener("change", e => { state.sfilter = e.target.value; renderSources(); });
+$("srcBody").closest("table").addEventListener("click", async e => {
+  const gb = e.target.closest(".gbtn");
+  if (gb) { const g = gb.dataset.group; state.open.has(g) ? state.open.delete(g) : state.open.add(g); renderSources(); return; }
+  const all = e.target.closest("[data-all]");
+  if (all) {
+    const names = state.visibleGroups[all.dataset.g] || [], on = all.dataset.all === "on";
+    try { const r = await api("/api/sources/bulk", { method: "POST", body: { names, active: on } });
+          toast(`${all.dataset.g}: ${r.changed} source${r.changed === 1 ? "" : "s"} ${on ? "switched on" : "paused"}`);
+          state.open.add(all.dataset.g); loadSources(); loadSummary(); }
+    catch (err) { toast(err.message); }
+    return;
+  }
+  const sw = e.target.closest(".switch");
+  try {
+    if (sw) {
+      const on = sw.getAttribute("aria-checked") !== "true";
+      await api("/api/sources/" + encodeURIComponent(sw.dataset.src), { method: "PATCH", body: { [sw.dataset.field]: on } });
+      toast(sw.dataset.field === "active" ? `${sw.dataset.src} ${on ? "switched on" : "paused"}` : `${sw.dataset.src}: browser ${on ? "on" : "off"}`);
+      loadSources(); loadSummary();
+    }
+    const run = e.target.closest("[data-run]");
+    if (run) startRun(run.dataset.run);
+    const cv = e.target.closest("[data-cov]");
+    if (cv) { state.cov = state.cov === cv.dataset.cov ? null : cv.dataset.cov; state.covq = ""; renderSources(); }
+    const pin = e.target.closest("[data-pin]");
+    if (pin) {
+      const read = pin.dataset.pin === "read" ? true : pin.dataset.pin === "skip" ? false : null;
+      await api("/api/pages/pin", { method: "POST", body: { url: pin.dataset.url, read } });
+      toast(read ? "Read on the next run" : read === false ? "Never read" : "Left to the program again");
+      loadCoverage();
+    }
+    const ed = e.target.closest("[data-edit]");
+    if (ed) {
+      const cell = ed.closest("tr").children[1];
+      cell.querySelector(".url").innerHTML = `<form class="inline" style="display:flex;gap:6px;margin-top:6px">
+        <input class="input" type="url" value="${esc(ed.dataset.url)}" aria-label="New address for ${esc(ed.dataset.edit)}" required>
+        <button class="btn" type="submit">Save</button></form>`;
+      const f = cell.querySelector("form"); f.querySelector("input").focus();
+      f.addEventListener("submit", async ev => {
+        ev.preventDefault();
+        try { await api("/api/sources/" + encodeURIComponent(ed.dataset.edit), { method: "PATCH", body: { url: f.querySelector("input").value } });
+              toast("Address saved"); loadSources(); }
+        catch (err) { toast(err.message); }
+      });
+    }
+  } catch (err) { toast(err.message); }
+});
+$("addForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    await api("/api/sources", { method: "POST", body: { name: $("a-name").value, url: $("a-url").value, place: $("a-place").value, js: $("a-js").checked } });
+    $("addMsg").className = "msg"; $("addMsg").textContent = `Added ${$("a-name").value}. It is read on the next run.`;
+    e.target.reset(); loadSources(); loadSummary();
+  } catch (err) { $("addMsg").className = "msg err"; $("addMsg").textContent = err.message; }
+});
+
+/* What the program sees of one site, and the pages it decided not to read */
+async function loadCoverage() {
+  const box = $("covBox"); if (!state.cov || !box) return;
+  let r;
+  try { r = await api(`/api/sources/${encodeURIComponent(state.cov)}/coverage?q=${encodeURIComponent(state.covq || "")}`); }
+  catch (err) { box.innerHTML = `<span class="msg err">${esc(err.message)}</span>`; return; }
+  const page = p => `<span class="u"><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title_hint || p.url)}</a><small>${esc(p.url)}${p.via ? " · found via " + esc(p.via) : ""}${p.swept ? " · second look " + fmtTime(p.swept) : ""}</small></span>`;
+  box.innerHTML = `<div class="cov">
+    <div>
+      <div class="nums">
+        <span><b>${r.pages}</b>pages known</span><span><b>${r.yes}</b>read</span><span><b>${r.no}</b>judged “no”</span>
+        <span><b>${r.waiting}</b>not judged yet</span><span><b>${r.swept}</b>“no” pages looked at again</span>
+      </div>
+      <h3>Missed calls</h3>
+      ${r.missed.length ? `<ul>${r.missed.map(m => `<li><span class="u"><a href="${esc(m.link)}" target="_blank" rel="noopener">${esc(m.title)}</a><small>found via ${esc(m.via || m.found_via || "elsewhere")} · ${esc(m.review.toLowerCase())}</small></span></li>`).join("")}</ul>
+        <p class="msg">Calls on this site that another source found first. Approving one teaches the program that part of the site (not general parts like news or agenda: those keep the normal check).</p>`
+        : `<p class="msg">None: every call on this site was found here first.</p>`}
+      <h3 style="margin-top:14px">Sections always read</h3>
+      <p class="msg">${r.sections.length ? r.sections.map(esc).join(", ") : "None yet. A part of the site is added when you approve a call there (news and agenda pages excepted)."}</p>
+      ${r.pinned_pages.length ? `<h3 style="margin-top:14px">Your choices</h3><ul>${r.pinned_pages.map(p => `<li>${page(p)} <span>${p.pinned ? "always read" : "never read"} <button class="linkbtn" type="button" data-pin="undo" data-url="${esc(p.url)}">Undo</button></span></li>`).join("")}</ul>` : ""}
+    </div>
+    <div>
+      <h3>Pages the program decided not to read</h3>
+      <input class="input" type="search" id="covq" placeholder="Search addresses and link text" value="${esc(state.covq || "")}" style="margin-bottom:8px;width:100%">
+      <div class="plist">${r.no_pages.length ? `<ul>${r.no_pages.map(p => `<li>${page(p)} <button class="btn light" type="button" data-pin="read" data-url="${esc(p.url)}">Read it</button></li>`).join("")}</ul>`
+        : `<p class="msg">${state.covq ? "No page matches." : "None."}</p>`}</div>
+      <p class="msg">Pages judged “no” get a second look about once a month: the program opens them and reads them after all when the text mentions a call.</p>
+    </div></div>`;
+  let t; $("covq").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { state.covq = e.target.value.trim(); loadCoverage().then(() => { const i = $("covq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 250); });
+}
+
+/* ---------- add by hand ---------- */
+const AD = ["title","organizer","place","link","type","timing","deadline","deadline_text","who_can_apply","pays_artist",
+            "entry_fee","venue","time_text","starts","ends","summary","evidence","notes"];
+const add = { text: "", found: [] };
+function addKind() { $("addForm2").classList.toggle("is-item", $("ad-kind").value !== "opportunity"); }
+$("ad-kind").addEventListener("change", addKind);
+function fillAdd(r) {
+  $("ad-kind").value = r.kind || "opportunity";
+  for (const f of AD) if (f !== "link" || r.link) $("ad-" + f).value = r[f] == null ? "" : r[f];
+  if (![...$("ad-type").options].some(o => o.value === r.type)) $("ad-type").value = "open call";
+  if (!["deadline", "rolling", "recurring"].includes(r.timing)) $("ad-timing").value = "deadline";
+  addKind();
+}
+function clearAdd(keepUrl) {
+  for (const f of AD) $("ad-" + f).value = "";
+  $("ad-kind").value = "opportunity"; $("ad-type").value = "open call"; $("ad-timing").value = "deadline";
+  $("ad-watch").checked = false; addKind();
+  add.text = ""; add.found = [];
+  $("addFound").hidden = true; $("addTextBox").hidden = true; $("addResult").textContent = "";
+  if (!keepUrl) { $("addUrl").value = ""; $("addPaste").value = ""; $("addReadMsg").textContent = ""; }
+}
+async function readForAdd() {
+  const url = $("addUrl").value.trim(), text = $("addPaste").value.trim();
+  if (!url && !text) { $("addReadMsg").className = "msg err"; $("addReadMsg").textContent = "Give a link, or paste the text."; return; }
+  clearAdd(true);
+  $("addReadMsg").className = "msg"; $("addReadMsg").textContent = text ? "Reading the text…" : "Opening the page and reading it…";
+  $("addReadBtn").disabled = true;
+  try {
+    const r = await api("/api/add/read", { method: "POST", body: { url, text } });
+    add.text = r.text; add.found = r.found;
+    $("ad-link").value = r.url || url;
+    $("addText").textContent = r.text || "";
+    $("addTextBox").hidden = !r.text;
+    if (r.found.length) {
+      fillAdd({ ...r.found[0], link: r.url || url });
+      $("addReadMsg").textContent = r.found.length > 1 ? `Found ${r.found.length} things. The first is filled in: pick another below if that one is not it.`
+        : "Filled in from the page. Check every field before you add it.";
+    } else {
+      $("addReadMsg").className = "msg err"; $("addReadMsg").textContent = r.message;
+      if (r.title) $("ad-title").value = r.title;
+    }
+    $("addFound").hidden = r.found.length < 2;
+    $("addFound").innerHTML = "<b>On this page</b>" + r.found.map((f, i) => `<button type="button" data-pick="${i}" aria-pressed="${i === 0}">
+      ${esc(f.title)}<small>${esc(f.kind === "opportunity" ? (f.type || "opportunity") : f.kind.replace("_", " "))}${f.deadline ? " · deadline " + fmtDate(f.deadline) : f.starts ? " · " + fmtDate(f.starts) : ""}${f.organizer ? " · " + esc(f.organizer) : ""}</small></button>`).join("");
+  } catch (err) {
+    $("addReadMsg").className = "msg err"; $("addReadMsg").textContent = err.message;
+    if (/paste the text/i.test(err.message)) $("addPasteBox").open = true;
+    $("ad-link").value = url;
+  } finally { $("addReadBtn").disabled = false; }
+}
+$("addRead").addEventListener("submit", e => { e.preventDefault(); readForAdd(); });
+$("addFound").addEventListener("click", e => {
+  const b = e.target.closest("[data-pick]"); if (!b) return;
+  const keepLink = $("ad-link").value;
+  fillAdd({ ...add.found[+b.dataset.pick], link: keepLink });
+  $("addFound").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+});
+async function saveAdd(review) {
+  const fields = Object.fromEntries(AD.map(f => [f, $("ad-" + f).value.trim()]));
+  const kind = $("ad-kind").value;
+  $("addResult").className = "msg";
+  if (fields.title.length < 4) { $("addResult").className = "msg err"; $("addResult").textContent = "Give it a title."; $("ad-title").focus(); return; }
+  if (kind === "opportunity" && !fields.organizer) { $("addResult").className = "msg err"; $("addResult").textContent = "Give the organiser."; $("ad-organizer").focus(); return; }
+  try {
+    const r = await api("/api/add", { method: "POST", body: { kind, fields, review, watch: $("ad-watch").checked, text: add.text } });
+    clearAdd(false);
+    $("addResult").innerHTML = (kind === "opportunity"
+      ? `Added${review === "Approved" ? " and approved" : " to Review"}. <button type="button" class="linkbtn" data-openadded="${esc(r.key)}">Open it</button>`
+      : "Added to Other finds.") + (r.watching ? ` The page is watched as the source "${esc(r.watching)}".` : "")
+      + (review === "Approved" ? " Press Update website to put it online." : "");
+    loadSummary();
+  } catch (err) { $("addResult").className = "msg err"; $("addResult").textContent = err.message; }
+}
+$("addForm2").addEventListener("submit", e => { e.preventDefault(); saveAdd("Approved"); });
+$("addLater").addEventListener("click", () => saveAdd("New"));
+$("addClear").addEventListener("click", () => clearAdd(false));
+$("addResult").addEventListener("click", async e => {
+  const b = e.target.closest("[data-openadded]"); if (!b) return;
+  state.review = "All"; document.querySelectorAll(".seg button[data-review]").forEach(x => x.setAttribute("aria-pressed", x.dataset.review === "All"));
+  showTab("review"); await loadList(true); openCall(b.dataset.openadded);
+});
+/* the bookmark: opens this page with the link (and any selected text) */
+$("bookmarklet").href = "javascript:(()=>{const s=String(getSelection()).slice(0,1800);open('" + location.origin +
+  "/admin#add='+encodeURIComponent(location.href)+(s?'&text='+encodeURIComponent(s):''))})()";
+$("bookmarklet").addEventListener("click", e => { e.preventDefault(); toast("Drag the button to your bookmarks bar"); });
+function addFromHash() {
+  const m = location.hash.match(/^#add=([^&]*)(?:&text=(.*))?$/);
+  if (!m) return;
+  showTab("add"); clearAdd(false);
+  $("addUrl").value = decodeURIComponent(m[1]);
+  if (m[2]) { $("addPaste").value = decodeURIComponent(m[2]); $("addPasteBox").open = true; }
+  history.replaceState(null, "", location.pathname);
+  readForAdd();
+}
+window.addEventListener("hashchange", addFromHash);
+
+/* ---------- other finds ---------- */
+function whenItem(i) {
+  if (i.starts && i.ends && i.ends !== i.starts) return `${fmtDate(i.starts)} to ${fmtDate(i.ends)}`;
+  if (i.starts || i.ends) return fmtDate(i.starts || i.ends) + (i.time_text ? `, ${esc(i.time_text)}` : "");
+  return esc(i.time_text || "–");
+}
+async function loadFinds() {
+  const params = new URLSearchParams({ kind: state.kind, q: state.fq });
+  if (!$("fShowRejected").checked) params.set("review", "");
+  const data = await api("/api/items?" + params);
+  const rows = data.items.filter(i => $("fShowRejected").checked || i.review !== "Rejected");
+  $("kindSeg").innerHTML = KINDS.map(([k, label]) => `<button type="button" data-kind="${k}" aria-pressed="${k === state.kind}">${label} ${data.counts[k] || 0}</button>`).join("");
+  $("findBody").innerHTML = rows.map(i => `<tr class="${i.review === "Rejected" ? "rejected" : ""}">
+      <td style="white-space:nowrap">${whenItem(i)}</td>
+      <td><b>${esc(i.title)}</b>${i.summary ? `<div class="why" style="max-width:52ch">${esc(i.summary)}</div>` : ""}
+          <div class="url"><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.found_via || i.link)}</a></div>
+          ${i.notes ? `<div class="why why2">${esc(i.notes)}</div>` : ""}</td>
+      <td>${esc([i.venue || i.organizer, i.place].filter(Boolean).join(", "))}</td>
+      <td>${esc(i.source || "")}</td>
+      <td>${i.review === "Rejected" ? "" : `<select class="input moveSel" data-moveitem="${esc(i.key)}" aria-label="Move to">
+          <option value="">Move to…</option><option value="opportunity">Open call (to review)</option>
+          ${KINDS.filter(([k]) => k !== i.kind).map(([k, label]) => `<option value="${k}">${label}</option>`).join("")}</select>`}</td>
+      <td style="white-space:nowrap">${i.review === "Rejected"
+        ? `<button class="btn light" type="button" data-item="${esc(i.key)}" data-set="Auto">Restore</button>`
+        : `<button class="btn bad" type="button" data-item="${esc(i.key)}" data-set="Rejected">Reject</button>`}</td></tr>`).join("")
+    || `<tr><td colspan="6" class="msg">${Object.values(data.counts).some(Boolean) || data.items.length ? "Nothing here." : "Nothing here yet. Exhibitions, events and the rest appear after a run with an online model."}</td></tr>`;
+}
+$("kindSeg").addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (b) { state.kind = b.dataset.kind; loadFinds(); } });
+$("findBody").addEventListener("click", async e => {
+  const b = e.target.closest("[data-item]"); if (!b) return;
+  try { await api("/api/items/" + encodeURIComponent(b.dataset.item), { method: "PATCH", body: { review: b.dataset.set } });
+        toast(b.dataset.set === "Rejected" ? "Rejected: it stays off the website" : "Restored"); loadFinds(); loadSummary(); }
+  catch (err) { toast(err.message); }
+});
+$("findBody").addEventListener("change", async e => {
+  const sel = e.target.closest("[data-moveitem]"); if (!sel || !sel.value) return;
+  try {
+    await api("/api/items/" + encodeURIComponent(sel.dataset.moveitem) + "/move", { method: "POST", body: { kind: sel.value } });
+    toast(sel.value === "opportunity" ? "Moved to the review queue as an open call: add its deadline there"
+                                      : `Moved to ${KINDS.find(k => k[0] === sel.value)[1]}`);
+    loadFinds(); loadSummary();
+  } catch (err) { toast(err.message); sel.value = ""; }
+});
+let ft; $("fsearch").addEventListener("input", e => { clearTimeout(ft); ft = setTimeout(() => { state.fq = e.target.value.trim(); loadFinds(); }, 200); });
+$("fShowRejected").addEventListener("change", loadFinds);
+
+/* ---------- runs ---------- */
+async function startRun(source) {
+  try { await api("/api/run", { method: "POST", body: { source: source || null } }); toast(source ? `Running ${source}` : "Run started"); showTab("runs"); }
+  catch (e) { toast(e.message); }
+  loadSummary();
+}
+$("runNow").addEventListener("click", () => startRun(null));
+$("runAll2").addEventListener("click", () => startRun(null));
+let polling = false;
+async function pollRun() {
+  if (polling) return; polling = true;
+  try {
+    for (;;) {
+      const r = await api("/api/run");
+      if (r.lines.length) { const log = $("log"); const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
+        log.textContent = r.lines.join("\n"); if (atEnd) log.scrollTop = log.scrollHeight; }
+      $("runResult").textContent = r.running ? "Running…" : (r.result || "");
+      if (!r.running) { loadRuns(); loadSummary(); if (state.tab === "review") loadList(true); break; }
+      await new Promise(res => setTimeout(res, 1500));
+    }
+  } catch (e) { $("runResult").textContent = e.message; }
+  polling = false;
+}
+async function loadRuns() {
+  const data = await api("/api/runs");
+  const c = data.cost, tok = x => (x.tokens_in + x.tokens_out).toLocaleString("en-GB");
+  $("costs").innerHTML = [["Today", c.today], ["Last 7 days", c.week], ["All runs", c.all]]
+    .map(([label, x]) => `<div><b>${money(x.usd)}</b><span>${label} · ${tok(x)} tokens</span></div>`).join("")
+    + `<div><b style="font-size:14px;padding-top:6px">${esc(data.model)}</b><span>AI model</span></div>`;
+  $("runBody").innerHTML = data.runs.map(r => `<tr><td>${fmtTime(r.finished)}</td><td>${esc(r.source)}</td><td>${r.found ?? 0}</td><td>${r.judged ?? 0}</td>
+    <td>${r.opened ?? 0}</td><td>${r.new ?? 0}</td><td>${r.updated ?? 0}</td><td>${r.items_new ?? 0}</td>
+    <td>${((r.tokens_in || 0) + (r.tokens_out || 0)).toLocaleString("en-GB")}</td><td>${money(r.cost_usd)}</td>
+    <td class="why">${esc(r.error || "")}</td></tr>`).join("")
+    || `<tr><td colspan="11" class="msg">No runs yet.</td></tr>`;
+}
+
+/* ---------- GitHub sync + publish ---------- */
+const sync = { enabled: false, site: false, busy: false };
+async function loadSync() {
+  try {
+    const s = await api("/api/sync");
+    sync.enabled = s.enabled; sync.site = !!s.site;
+    $("getLatest").hidden = $("syncState").hidden = !s.enabled;
+    if (sync.site) $("publish").textContent = "Publish";
+    if (!s.enabled) return;
+    const bits = [];
+    if (s.error) bits.push("GitHub not reachable");
+    if (s.behind) bits.push("GitHub has newer data");
+    if (s.local_changes) bits.push(`${s.local_changes} unpublished change${s.local_changes === 1 ? "" : "s"}`);
+    if (!bits.length) bits.push(s.last_sync ? `In step with GitHub` : "Not synced yet");
+    $("syncState").textContent = bits.join("; ");
+    $("syncState").title = s.error || (s.last_sync ? `Last sync ${fmtTime(s.last_sync)}` : "");
+  } catch (e) { /* the admin works without GitHub */ }
+}
+async function busy(btn, label, work) {
+  if (sync.busy) return;
+  sync.busy = true; const old = btn.textContent; btn.disabled = true; btn.textContent = label;
+  try { await work(); }
+  catch (e) { toast(e.message); }
+  finally { sync.busy = false; btn.disabled = false; btn.textContent = old; loadSync(); loadSummary(); }
+}
+$("getLatest").addEventListener("click", () => busy($("getLatest"), "Getting latest…", async () => {
+  if (state.dirty && !confirm("You have unsaved changes in this call. Get the latest data anyway? Your unsaved changes are lost.")) return;
+  const r = await api("/api/sync", { method: "POST" });
+  toast(r.pulled ? "Latest data fetched from GitHub" : "Already up to date");
+  state.dirty = false; await loadList(false);
+}));
+$("publish").addEventListener("click", () => busy($("publish"), sync.site ? "Publishing…" : "Updating…", async () => {
+  if (sync.site) {
+    const r = await api("/api/publish", { method: "POST" });
+    toast(r.changed ? `Published: ${r.published} approved calls on the website (online within a few minutes)`
+                    : `Published: nothing changed on the website (${r.published} calls)`);
+    await loadList(true);
+  } else {
+    const r = await api("/api/export", { method: "POST" });
+    toast(`Website updated: ${r.written} approved calls written to ${r.path}`);
+  }
+}));
+
+loadSummary(); loadList(false); loadSync(); addFromHash();
+setInterval(loadSummary, 15000);
+setInterval(loadSync, 120000);
+api("/api/run").then(r => { if (r.running) pollRun(); }).catch(() => {});
+</script>
+</body>
+</html>

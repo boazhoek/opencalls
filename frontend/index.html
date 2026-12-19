@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Calls Gelderland</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* An opportunities directory. List page: search with example searches,
+   one filter row, count + sort, a card grid, Previous/Next, then browse
+   lists, preparation tips, questions and resources. Each call has its own
+   page (#/call/...). Own name and look; data from calls.json. */
+:root {
+  --paper: #ffffff;
+  --ink: #1f1f1f;
+  --mute: #6f6f73;
+  --line: #e7e7ea;
+  --wash: #f4f4f6;
+  --free: #1d7a46;
+  --soon: #b42318;
+  --font: "Figtree", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #151517; --ink: #f2f2f3; --mute: #a2a2a8; --line: #2c2c31;
+    --wash: #1e1e22; --free: #5fd18e; --soon: #ff8a7a;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 400 15px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+@media (max-width: 480px) { .wrap { padding-left: 16px; padding-right: 16px; } }
+
+.banner { background: var(--wash); font-size: 13px; color: var(--mute); }
+.banner .wrap { padding-top: 8px; padding-bottom: 8px; }
+
+/* header */
+.top { border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--paper); z-index: 5; }
+.top .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.logo { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+.nav { display: flex; gap: 22px; font-size: 15px; }
+.nav a { text-decoration: none; color: var(--mute); }
+.nav a:hover { color: var(--ink); }
+.nav a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.spacer { flex: 1; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px;
+  border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper);
+  font-weight: 600; font-size: 14px; cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.btn.light { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn.light:hover { border-color: var(--ink); }
+.btn[disabled] { opacity: .35; cursor: default; }
+@media (max-width: 760px) { .nav { display: none; } }
+@media (max-width: 420px) { .top .btn { padding: 0 12px; } }
+@media (max-width: 480px) { .top .wrap { gap: 10px; } .logo { font-size: 15px; } .lang { padding: 5px 9px; } .top .btn { font-size: 13px; } }
+
+/* search */
+.hero { padding: 40px 0 4px; }
+.searchbox {
+  display: flex; align-items: center; gap: 10px; max-width: 760px;
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 6px 6px 20px; background: var(--paper);
+}
+.searchbox:focus-within { border-color: var(--ink); }
+.searchbox svg { flex: none; color: var(--mute); }
+.searchbox input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 16px; min-width: 0; padding: 8px 0; }
+.searchbox input::placeholder { color: var(--mute); }
+.examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; max-width: 760px; }
+.examples button {
+  border: 1px solid var(--line); background: var(--wash); border-radius: 999px; padding: 5px 12px;
+  font-size: 13px; cursor: pointer;
+}
+.examples button:hover { border-color: var(--ink); }
+.helper { margin: 12px 0 0; font-size: 13px; color: var(--mute); max-width: 760px; }
+h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; font-weight: 700; letter-spacing: -0.02em; margin: 36px 0 0; text-wrap: balance; }
+
+/* filters */
+.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 20px 0 16px; }
+.select {
+  appearance: none; height: 40px; padding: 0 36px 0 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236f6f73' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+  font-size: 14px; cursor: pointer; max-width: 100%;
+}
+.select:hover { border-color: var(--ink); }
+.select.set { border-color: var(--ink); font-weight: 600; }
+.chip { height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); font-size: 14px; cursor: pointer; }
+.chip:hover { border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.filters .sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
+.resultbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 0 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.count { font-weight: 600; }
+.sort { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--mute); }
+.sort select { border: 0; background: transparent; font-weight: 600; color: var(--ink); cursor: pointer; padding: 4px; }
+
+/* cards */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 24px 0; }
+@media (max-width: 980px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+.card {
+  display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px;
+  padding: 20px; background: var(--paper); min-height: 300px;
+}
+.card:hover { border-color: color-mix(in srgb, var(--ink) 35%, var(--line)); }
+.card.closed { background: var(--wash); }
+.card.closed .title { color: var(--mute); }
+.avatar {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 14px; font-weight: 700; color: #fff; letter-spacing: 0.02em; margin-bottom: 14px;
+}
+.card .title { font-size: 19px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 6px; text-wrap: balance; }
+.title a { text-decoration: none; }
+.title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.org { font-size: 14px; color: var(--mute); margin-bottom: 14px; }
+.typelabel { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--wash); margin-bottom: 16px; }
+.card.closed .typelabel { background: var(--paper); }
+.meta { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 14px; }
+.meta dt { color: var(--mute); }
+.meta dd { margin: 0; font-weight: 500; min-width: 0; }
+.badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+.badge.free { color: var(--free); background: color-mix(in srgb, var(--free) 12%, transparent); }
+.badge.fee { background: var(--wash); }
+.soon { color: var(--soon); }
+.always { color: var(--free); font-weight: 600; }
+.muted { color: var(--mute); font-weight: 400; }
+.cardfoot { margin-top: auto; padding-top: 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.more { font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.via { font-size: 12px; color: var(--mute); text-align: right; }
+.empty { grid-column: 1 / -1; padding: 48px 0; text-align: center; color: var(--mute); }
+
+.pager { display: flex; justify-content: space-between; align-items: center; padding: 8px 0 56px; }
+
+/* below the list */
+.block { border-top: 1px solid var(--line); padding: 48px 0; }
+.block h2 { font-size: 24px; line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 20px; }
+.browse { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+@media (max-width: 760px) { .browse { grid-template-columns: 1fr; gap: 24px; } }
+.browse h3 { font-size: 15px; margin: 0 0 10px; }
+.browse ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.browse button { background: none; border: 0; padding: 0; cursor: pointer; color: var(--mute); font-size: 14px; text-align: left; }
+.browse button:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.browse .n { color: var(--mute); opacity: .7; }
+.prepare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+@media (max-width: 760px) { .prepare { grid-template-columns: 1fr; } }
+.prepare p { margin: 0 0 12px; max-width: 62ch; }
+.prepare ol { margin: 0; padding-left: 20px; max-width: 62ch; }
+.prepare li { margin-bottom: 8px; }
+.faq details { border-bottom: 1px solid var(--line); }
+.faq summary {
+  list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 16px;
+  padding: 16px 0; font-weight: 600; font-size: 16px;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; font-size: 22px; line-height: 1; font-weight: 400; color: var(--mute); }
+.faq details[open] summary::after { content: "\2212"; }
+.faq details p { margin: 0 0 16px; max-width: 70ch; color: var(--mute); }
+.resources { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+@media (max-width: 980px) { .resources { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .resources { grid-template-columns: 1fr; } }
+.res { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-decoration: none; }
+.res:hover { border-color: var(--ink); }
+.res .pic { height: 120px; display: grid; place-items: center; }
+.res .pic svg { width: 44px; height: 44px; color: #fff; opacity: .9; }
+.res .txt { padding: 16px; }
+.res h3 { font-size: 16px; margin: 0 0 6px; line-height: 1.3; }
+.res p { margin: 0; font-size: 14px; color: var(--mute); }
+
+.sectionlead { margin: -8px 0 20px; color: var(--mute); max-width: 70ch; }
+.backlist { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.backlist li { display: grid; grid-template-columns: 44px minmax(0, 1fr) 200px auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.backlist .avatar { margin: 0; width: 36px; height: 36px; font-size: 12px; }
+.backlist .t { font-weight: 700; }
+.backlist .t a { text-decoration: none; }
+.backlist .t a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.backlist .o { font-size: 13px; color: var(--mute); }
+.backlist .when { font-size: 14px; }
+@media (max-width: 640px) { .backlist li { grid-template-columns: 36px minmax(0, 1fr); } .backlist .when, .backlist .more { grid-column: 2; } }
+
+/* detail page */
+.crumbs { font-size: 14px; color: var(--mute); padding: 24px 0 8px; }
+.crumbs a { color: var(--mute); }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 48px; padding: 16px 0 48px; align-items: start; }
+@media (max-width: 900px) { .detail { grid-template-columns: 1fr; gap: 24px; } }
+.detail .orgline { display: flex; align-items: center; gap: 12px; color: var(--mute); font-size: 15px; }
+.detail .orgline .avatar { margin: 0; }
+.detail h1 { margin: 18px 0 14px; }
+.detail h2 { font-size: 18px; margin: 32px 0 8px; }
+.detail p { margin: 0; max-width: 68ch; }
+.detail blockquote { margin: 0; padding: 14px 18px; background: var(--wash); border-radius: 10px; max-width: 68ch; }
+.side { border: 1px solid var(--line); border-radius: 14px; padding: 24px; position: sticky; top: 88px; display: grid; gap: 18px; }
+@media (max-width: 900px) { .side { position: static; } }
+.side .big { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.side .actions { display: grid; gap: 10px; }
+.side .note { font-size: 13px; color: var(--mute); margin: 0; }
+
+.lead { color: var(--mute); max-width: 60ch; margin: 0 0 8px; }
+.fs { border: 0; padding: 0; margin: 28px 0 0; display: grid; gap: 14px; max-width: 640px; }
+.fs legend { font-weight: 700; font-size: 18px; margin-bottom: 12px; padding: 0; }
+.fld { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.fld input:not([type=checkbox]), .fld textarea { font-weight: 400; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--paper); font-size: 15px; }
+.fld input:focus, .fld textarea:focus { outline: 2px solid var(--ink); outline-offset: 0; }
+.fld .select { font-weight: 400; justify-self: start; }
+.fld.check { display: flex; align-items: center; gap: 8px; font-weight: 400; align-self: end; padding-bottom: 10px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 560px) { .two { grid-template-columns: 1fr; } }
+.formerr { color: var(--soon); font-size: 14px; min-height: 1em; margin: 16px 0 0; }
+#submitForm .actions { margin-top: 8px; }
+.lang { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--ink); }
+.lang:hover { border-color: var(--ink); }
+.yeartitle { margin: 8px 0 6px; }
+.yearkey { display: flex; gap: 20px; font-size: 13px; color: var(--mute); margin: 14px 0 18px; }
+.yearkey .dot, .months .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.dot.due { background: var(--ink); }
+.dot.exp { background: transparent; border: 1.5px solid var(--mute); }
+.months { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line); margin-bottom: 18px; }
+.month { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 14px 16px; min-height: 150px; }
+.month h2 { font-size: 15px; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: baseline; }
+.month h2 span { font-size: 12px; font-weight: 400; color: var(--mute); }
+.month.now { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.month ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.month li { font-size: 13px; line-height: 1.35; display: grid; grid-template-columns: 14px 1fr; }
+.month li .dot { margin: 5px 0 0; }
+.month li a { color: var(--ink); text-decoration: none; font-weight: 600; }
+.month li a:hover { text-decoration: underline; }
+.month li small { display: block; color: var(--mute); }
+.month .none { font-size: 13px; color: var(--mute); }
+@media (max-width: 980px) { .months { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 720px) { .months { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .months { grid-template-columns: 1fr; } .month { min-height: 0; } }
+footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 13px; color: var(--mute); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; align-items: center; }
+footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+footer a { color: var(--mute); }
+</style>
+</head>
+<body>
+
+<div class="banner"><div class="wrap" id="dataNote" data-dyn>Prototype with example data from the first collection run in Gelderland. Check every call on the organiser's page before applying.</div></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#/">Open Calls Gelderland</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#/" aria-current="page">Opportunities</a>
+      <a href="#resources">Resources</a>
+      <a href="#faq">How it works</a>
+      <a href="#/year">Year overview</a>
+    </nav>
+    <span class="spacer"></span>
+    <button class="lang" type="button" id="langBtn" aria-label="Nederlands">NL</button>
+    <a class="btn" href="#/submit">Add opportunity</a>
+  </div>
+</header>
+
+<!-- LIST PAGE -->
+<main class="wrap" id="listView">
+  <section class="hero">
+    <label class="searchbox" for="q">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="search" autocomplete="off" aria-describedby="helper" placeholder="What are you looking for?">
+      <button class="btn" type="button" id="searchBtn">Search</button>
+    </label>
+    <ul class="examples" aria-label="Example searches" id="examples" data-dyn></ul>
+    <p class="helper" id="helper">Describe what you're looking for in your own words, like a kind of call, a town or who it's for.</p>
+    <h1 id="pageTitle" data-dyn>Open calls and grants for artists</h1>
+  </section>
+
+  <section class="filters" aria-label="Filters">
+    <select class="select" id="fType" aria-label="Type">
+      <option value="">Type</option>
+      <option value="open call">Open call</option>
+      <option value="grant">Grant</option>
+      <option value="residency">Residency</option>
+      <option value="prize">Prize</option>
+      <option value="programme">Programme</option>
+      <option value="commission">Commission</option>
+    </select>
+    <select class="select" id="fField" aria-label="Artistic field" data-dyn><option value="">Artistic field</option></select>
+    <select class="select" id="fPlace" aria-label="Place" data-dyn><option value="">Place</option></select>
+    <select class="select" id="fReward" aria-label="Reward">
+      <option value="">Reward</option>
+      <option value="paid">Pays the artist</option>
+      <option value="unknown">Not stated</option>
+    </select>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="chip" type="button" id="fFree" aria-pressed="false">Free to apply</button>
+    <button class="chip" type="button" id="fClosed" aria-pressed="false">Show closed</button>
+  </section>
+
+  <div class="resultbar">
+    <div class="count" id="count" aria-live="polite" data-dyn>0 opportunities</div>
+    <label class="sort" for="sortBy">Sort:
+      <select id="sortBy">
+        <option value="deadline">Deadline soonest</option>
+        <option value="-deadline">Deadline latest</option>
+        <option value="new">Newest first</option>
+        <option value="title">Title A–Z</option>
+      </select>
+    </label>
+  </div>
+
+  <section class="grid" id="grid" aria-label="Opportunities" data-dyn></section>
+
+  <nav class="pager" aria-label="Pages">
+    <button class="btn light" type="button" id="prev">Previous</button>
+    <button class="btn light" type="button" id="next">Next</button>
+  </nav>
+
+  <section class="block" id="alwaysOpen" aria-labelledby="aoTitle" hidden>
+    <h2 id="aoTitle">Always open</h2>
+    <p class="sectionlead">No deadline: you can apply any time. Some funds decide in a few weeks, others collect applications for a monthly meeting.</p>
+    <div class="grid" id="gridRolling" style="padding-top:0" data-dyn></div>
+  </section>
+
+  <section class="block" id="comingBack" aria-labelledby="cbTitle" hidden>
+    <h2 id="cbTitle">Coming back</h2>
+    <p class="sectionlead">Calls that return every year or in rounds, but have no open round right now. "Expected" is our estimate from earlier rounds: check the organiser's page.</p>
+    <ul class="backlist" id="listBack" data-dyn></ul>
+  </section>
+
+  <section class="block" aria-labelledby="browseTitle">
+    <h2 id="browseTitle">Browse opportunities</h2>
+    <div class="browse">
+      <div><h3>Places</h3><ul id="bPlaces" data-dyn></ul></div>
+      <div><h3>Artistic fields</h3><ul id="bFields" data-dyn></ul></div>
+      <div><h3>Categories</h3><ul id="bTypes" data-dyn></ul></div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="prepTitle">
+    <h2 id="prepTitle">What to prepare before the deadline</h2>
+    <div class="prepare">
+      <div>
+        <p>Most open calls and grants ask for the same handful of documents. Having them ready means a deadline next week is still doable.</p>
+        <p>Read the organiser's own page first: who may apply, what they pay, what they expect from you, and the exact time the deadline closes. This site only links to it.</p>
+      </div>
+      <ol>
+        <li><strong>A short project plan</strong>: what you want to make or research, why now and why here.</li>
+        <li><strong>Portfolio</strong>: a PDF of ten to fifteen recent works with titles, year and materials.</li>
+        <li><strong>CV</strong>: education, exhibitions or performances, earlier grants and residencies.</li>
+        <li><strong>Budget</strong>: costs and other income. Grants often ask what you'll pay yourself.</li>
+        <li><strong>Proof of where you live or work</strong>, when the call is only for makers from a town or the province.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block faq" id="faq" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">Questions</h2>
+    <details><summary>Where do these opportunities come from?</summary>
+      <p>From the public websites of funds, municipalities, provinces and cultural institutions across the Netherlands, plus official government publications. A program checks them every day. It follows each site's robots.txt, pauses between requests and keeps only the facts, with a link to the original.</p></details>
+    <details><summary>Is every call checked?</summary>
+      <p>Yes. The program suggests calls and finds the deadline on the page, and a person checks each one before it appears here. Still, the organiser's page is what counts: always read it before you apply.</p></details>
+    <details><summary>What do "Always open" and "Coming back" mean?</summary>
+      <p>Always open: there is no deadline, you can apply any time. Coming back: the call returns every year or in rounds, but no round is open right now. Where we write "expected around", that is our estimate from earlier rounds; the organiser's page is what counts. As soon as a new round has a deadline, the call moves up to the main list.</p></details>
+    <details id="faq-add"><summary>Can I add an opportunity, or ask for one to be changed or removed?</summary>
+      <p>Yes. Organisers can send in a call with the <a href="#/submit">form for organisers</a>, or ask for one to be corrected or removed the same way. A person checks every submission before it appears.</p></details>
+    <details><summary>Do you store anything about me?</summary>
+      <p>No account, no tracking. The site stores nothing about visitors.</p></details>
+  </section>
+
+  <section class="block" id="resources" aria-labelledby="resTitle">
+    <h2 id="resTitle">Before you apply</h2>
+    <div class="resources" id="resList" data-dyn></div>
+  </section>
+</main>
+
+<!-- SUBMIT PAGE (organisers) -->
+<main class="wrap" id="submitView" hidden>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Opportunities</a> / Add an opportunity</nav>
+  <div class="detail">
+    <form id="submitForm" novalidate>
+      <h1>Add an opportunity</h1>
+      <p class="lead">For funds, venues, festivals and municipalities. Send in your open call, grant or residency and it appears here once a person has checked it. Listing is free.</p>
+      <fieldset class="fs"><legend>The opportunity</legend>
+        <label class="fld">Title <input name="title" required maxlength="160"></label>
+        <label class="fld">Type
+          <select name="type" class="select" required>
+            <option value="">Choose</option><option value="Open call">Open call</option><option value="Grant">Grant</option><option value="Residency">Residency</option>
+            <option value="Prize">Prize</option><option value="Programme">Programme</option><option value="Commission">Commission</option>
+          </select></label>
+        <label class="fld">Link to the call on your own website <input name="link" type="url" required placeholder="https://"></label>
+        <div class="two">
+          <label class="fld">Deadline <input name="deadline" type="date"></label>
+          <label class="fld check"><input name="rolling" type="checkbox"> No fixed deadline</label>
+        </div>
+        <label class="fld">Who can apply <textarea name="who" rows="3" required placeholder="For example: visual artists living in Gelderland, graduated up to 5 years ago"></textarea></label>
+        <div class="two">
+          <label class="fld">What it pays or offers <input name="reward" placeholder="For example: €2,500 and a solo show"></label>
+          <label class="fld">Entry fee <input name="fee" placeholder="None, or the amount"></label>
+        </div>
+        <label class="fld">Place <input name="place" placeholder="Town, or Netherlands"></label>
+      </fieldset>
+      <fieldset class="fs"><legend>Your organisation</legend>
+        <label class="fld">Organisation <input name="org" required maxlength="120"></label>
+        <label class="fld">Contact email, for questions about this listing <input name="email" type="email" required></label>
+        <p class="note">Your email is only used to check this listing. It is never published.</p>
+      </fieldset>
+      <p class="formerr" id="formErr" role="alert"></p>
+      <div class="actions"><button class="btn" type="submit">Send for review</button></div>
+      <p class="note" id="formNote"></p>
+    </form>
+    <aside class="side" aria-label="How it works">
+      <div class="big">How it works</div>
+      <p class="note">1. You send the form. It opens your email program with everything filled in.</p>
+      <p class="note">2. A person checks the call against your own page, usually within a few days.</p>
+      <p class="note">3. It appears in the list, with a link to your page. Applications always go through you.</p>
+      <p class="note">To correct or remove a listing, send the form again with the same title and say so under "Who can apply".</p>
+    </aside>
+  </div>
+</main>
+
+<!-- DETAIL PAGE -->
+<main class="wrap" id="detailView" hidden data-dyn></main>
+
+<!-- YEAR PAGE -->
+<main class="wrap" id="yearView" hidden>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Opportunities</a> / The year at a glance</nav>
+  <h1 class="yeartitle">The year at a glance</h1>
+  <p class="lead">When calls close and funds open their rounds, month by month. Dates from earlier years are estimates: the organiser's page is what counts.</p>
+  <div class="yearkey" aria-hidden="true"><span><i class="dot due"></i>Deadline known</span><span><i class="dot exp"></i>Expected, from earlier rounds</span></div>
+  <div class="months" id="months" data-dyn></div>
+  <p class="note" id="yearRolling" data-dyn></p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span id="sourceLine" data-dyn>Open Calls Gelderland</span>
+    <ul>
+      <li><a href="#faq">How it works</a></li>
+      <li><a href="#/submit">Add or correct an opportunity</a></li>
+      <li><a href="#/year">The year at a glance</a></li>
+      <li><a href="#resources">Resources</a></li>
+      <li><a href="deadlines.ics" title="Subscribe in Google Calendar, Apple Calendar or Outlook">All deadlines in your calendar</a></li>
+      <li><a href="feed.xml">RSS feed of new calls</a></li>
+      <li id="subItem" hidden><a id="subLink" href="#">New calls by email, once a week</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+/* Example data: reviewed rows from the first collection run.
+   The real site loads calls.json (made by `python3 run.py publish`). */
+const SAMPLE = [
+  {title:"Subsidie culturele broedplaatsen: Mogelijk maken en Realiseren", organizer:"Gemeente Nijmegen", type:"grant", place:"Nijmegen",
+   deadline:"2027-12-15", status:"Open", who_can_apply:"Initiatives that create affordable workspace for makers; not for individual artists",
+   pays_artist:"", entry_fee:"none", link:"https://zoek.officielebekendmakingen.nl/gmb-2026-95913.pdf", found_via:"officielebekendmakingen.nl", timing:"deadline",
+   evidence:"Mogelijk maken 1 maart 2026 – 15 december 2027"},
+  {title:"Onderzoek en experiment voor makers", organizer:"Gemeente Arnhem", type:"grant", place:"Arnhem",
+   deadline:"", deadline_text:"Application rounds, dates to confirm", status:"Check",
+   who_can_apply:"Makers in Arnhem, working with a collaboration partner", pays_artist:"Up to €3,000", entry_fee:"none",
+   link:"https://lokaleregelgeving.overheid.nl/CVDR762426", found_via:"lokaleregelgeving.overheid.nl", timing:"recurring",
+   evidence:"De samenwerkingspartner kan per aanvraagronde maximaal twee keer als partner optreden."},
+  {title:"Talentontwikkeling van makers", organizer:"Provincie Gelderland", type:"grant", place:"Gelderland",
+   deadline:"", deadline_text:"2026 budget used up; expected to reopen March 2027", status:"Check",
+   who_can_apply:"Makers living in Gelderland with a development plan; recent graduates may apply; once every four years",
+   pays_artist:"", entry_fee:"none", link:"https://www.gelderland.nl/subsidies/talentontwikkeling-van-makers",
+   found_via:"gelderland.nl", timing:"recurring", expected:"2027-03", evidence:"Ja, startende makers kunnen aanvragen, zolang u een beroepspraktijk opbouwt en een duidelijke ontwikkelvraag heeft."},
+  {title:"Heij Konijn Fonds: contribution for young artists", organizer:"Heij Konijn Fonds", type:"grant", place:"Arnhem",
+   deadline:"", deadline_text:"Yearly; check the fund's page", status:"Check",
+   who_can_apply:"Visual and performing artists up to 30 who live, work or study in or around Arnhem; students may apply",
+   pays_artist:"Up to €2,500", entry_fee:"none", link:"https://heijkonijn.nl/", found_via:"heijkonijn.nl", timing:"recurring", evidence:""},
+  {title:"Music Support Gelderland", organizer:"Cultuurfonds Gelderland and Poppunt Gelderland", type:"grant", place:"Gelderland",
+   deadline:"", deadline_text:"Five rounds a year, 2027 dates to come", status:"Expected",
+   who_can_apply:"Musicians living in Gelderland", pays_artist:"Up to €1,000 per act", entry_fee:"none",
+   link:"https://www2.fundsforngos.org/?p=503535", found_via:"fundsforngos.org", timing:"recurring", evidence:""},
+  {title:"Gelderland Film Pitch", organizer:"Go Short and Focus Arnhem", type:"programme", place:"Nijmegen",
+   deadline:"2026-08-31", status:"Closed", deadline_text:"Expected again summer 2027", who_can_apply:"Filmmakers based in Gelderland",
+   pays_artist:"€3,000 production budget for the winner", entry_fee:"none",
+   link:"https://www.goshort.nl/en/industry/dutch-short-film-pitch-1", found_via:"goshort.nl", timing:"recurring", expected:"2027-08",
+   evidence:"Your application must be submitted no later than 31 August 2026."},
+  {title:"CODA Paper Art 2027", organizer:"CODA Apeldoorn", type:"open call", place:"Apeldoorn",
+   deadline:"2026-06-30", status:"Closed", deadline_text:"Every two years, next around mid 2028",
+   who_can_apply:"Professional artists and designers working with paper or cardboard", pays_artist:"Fee following the Fair Practice Code",
+   entry_fee:"none", link:"https://www.coda-apeldoorn.nl/nieuws/41/open-call-coda-paper-art-2027", found_via:"coda-apeldoorn.nl", timing:"recurring", expected:"2028-06",
+   evidence:"Dien je voorstel uiterlijk 30 juni 2026 in."},
+  {title:"De Basis talent programme", organizer:"De Basis Nijmegen", type:"programme", place:"Nijmegen",
+   deadline:"", deadline_text:"Yearly open call, next round to be announced", status:"Check",
+   who_can_apply:"Musicians from the Nijmegen and Arnhem region", pays_artist:"Working budget", entry_fee:"none",
+   link:"https://debasisnijmegen.nl/talentontwikkeling/talenttrajecten/", found_via:"debasisnijmegen.nl", timing:"recurring", evidence:""},
+  {title:"Kunstenaar Start", organizer:"Mondriaan Fonds", type:"grant", place:"Nederland",
+   deadline:"", deadline_text:"Apply any time; decision within 3 months", status:"Open", timing:"rolling",
+   who_can_apply:"Visual artists with 1 to 4 years of professional practice after their fine arts diploma; once only",
+   pays_artist:"€24,900 for 12 months", entry_fee:"none",
+   link:"https://www.mondriaanfonds.nl/subsidie-aanvragen/regelingen/kunstenaar-start/", found_via:"mondriaanfonds.nl",
+   evidence:""},
+  {title:"State of Fashion open call with FDFA", organizer:"State of Fashion and FDFA", type:"open call", place:"Arnhem",
+   deadline:"2025-12-23", status:"Closed", who_can_apply:"Designers and makers with a creative connection to Arnhem",
+   pays_artist:"", entry_fee:"none", link:"https://fdfarnhem.nl/nieuws/open-call-samenwerking-met-state-fashion", found_via:"fdfarnhem.nl",
+   evidence:"Submit your plan in English (maximum one A4 page) by 23 December 2025."}
+];
+
+/* Where organisers' submissions go: the site's own inbox, which the
+   pipeline reads. Fill in the address you made for the site. */
+const SUBMIT_TO = "";
+if (SUBMIT_TO) {   // the weekly email: people ask by email, you add them to data/subscribers.txt
+  document.getElementById("subLink").href = "mailto:" + SUBMIT_TO + "?subject=subscribe&body=" +
+    encodeURIComponent(t("Please send me the weekly email with new open calls."));
+  document.getElementById("subItem").hidden = false;
+}
+
+/* ---------- languages ----------
+   The page is written in English; NL holds the Dutch for every text. Static
+   text is swapped in place (each piece keeps its English to switch back);
+   anything the script writes goes through t(). Call titles and descriptions
+   stay as the organiser wrote them. */
+const NL = {
+  // header, banner, search
+  "Main": "Hoofdmenu", "Opportunities": "Kansen", "Resources": "Hulpbronnen", "How it works": "Hoe het werkt",
+  "Year overview": "Jaaroverzicht", "Add opportunity": "Kans toevoegen",
+  "What are you looking for?": "Waar zoek je naar?", "Search": "Zoeken", "Example searches": "Voorbeeldzoekopdrachten",
+  "Describe what you're looking for in your own words, like a kind of call, a town or who it's for.":
+    "Beschrijf in je eigen woorden wat je zoekt, zoals een soort oproep, een plaats of voor wie het is.",
+  "Open calls and grants for artists": "Open calls en subsidies voor kunstenaars",
+  "Prototype with example data from the first collection run in Gelderland. Check every call on the organiser's page before applying.":
+    "Prototype met voorbeelddata uit de eerste verzamelronde in Gelderland. Controleer elke oproep op de pagina van de organisator voordat je je aanmeldt.",
+  // filters
+  "Filters": "Filters", "Type": "Soort", "Open call": "Open call", "Open Call": "Open call", "Grant": "Subsidie",
+  "Residency": "Residentie", "Prize": "Prijs", "Programme": "Programma", "Commission": "Opdracht",
+  "Artistic field": "Discipline", "Place": "Plaats", "Reward": "Vergoeding", "Pays the artist": "Betaalt de kunstenaar",
+  "Not stated": "Niet vermeld", "Free to apply": "Gratis aanmelden", "Show closed": "Toon gesloten",
+  "Sort:": "Sorteren:", "Deadline soonest": "Deadline eerst", "Deadline latest": "Deadline laatst",
+  "Newest first": "Nieuwste eerst", "Title A–Z": "Titel A–Z", "Pages": "Pagina's", "Previous": "Vorige", "Next": "Volgende",
+  "Visual arts": "Beeldende kunst", "Design and fashion": "Vormgeving en mode", "Music": "Muziek",
+  "Film and media": "Film en media", "Performing arts": "Podiumkunsten", "Writing": "Schrijven", "All fields": "Alle disciplines",
+  // sections
+  "Always open": "Altijd open",
+  "No deadline: you can apply any time. Some funds decide in a few weeks, others collect applications for a monthly meeting.":
+    "Geen deadline: je kunt altijd aanvragen. Sommige fondsen beslissen binnen een paar weken, andere verzamelen aanvragen voor een maandelijkse vergadering.",
+  "Coming back": "Komt terug",
+  "Calls that return every year or in rounds, but have no open round right now. \"Expected\" is our estimate from earlier rounds: check the organiser's page.":
+    "Oproepen die elk jaar of in rondes terugkomen, maar nu geen open ronde hebben. \"Verwacht\" is onze schatting op basis van eerdere rondes: kijk op de pagina van de organisator.",
+  "Browse opportunities": "Kansen bekijken", "Places": "Plaatsen", "Artistic fields": "Disciplines", "Categories": "Soorten",
+  "What to prepare before the deadline": "Wat je voor de deadline klaar wilt hebben",
+  "Most open calls and grants ask for the same handful of documents. Having them ready means a deadline next week is still doable.":
+    "De meeste open calls en subsidies vragen om dezelfde paar documenten. Heb je die klaar, dan is een deadline volgende week nog te doen.",
+  "Read the organiser's own page first: who may apply, what they pay, what they expect from you, and the exact time the deadline closes. This site only links to it.":
+    "Lees eerst de pagina van de organisator zelf: wie mag aanvragen, wat ze betalen, wat ze van je verwachten en hoe laat de deadline precies sluit. Deze site linkt er alleen naartoe.",
+  "A short project plan": "Een kort projectplan", ": what you want to make or research, why now and why here.": ": wat je wilt maken of onderzoeken, waarom nu en waarom hier.",
+  "Portfolio": "Portfolio", ": a PDF of ten to fifteen recent works with titles, year and materials.": ": een pdf met tien tot vijftien recente werken met titel, jaar en materiaal.",
+  "CV": "Cv", ": education, exhibitions or performances, earlier grants and residencies.": ": opleiding, tentoonstellingen of voorstellingen, eerdere subsidies en residenties.",
+  "Budget": "Begroting", ": costs and other income. Grants often ask what you'll pay yourself.": ": kosten en andere inkomsten. Fondsen vragen vaak wat je jezelf betaalt.",
+  "Proof of where you live or work": "Bewijs van waar je woont of werkt", ", when the call is only for makers from a town or the province.": ", als de oproep alleen voor makers uit een gemeente of provincie is.",
+  // questions
+  "Questions": "Vragen", "Where do these opportunities come from?": "Waar komen deze kansen vandaan?",
+  "From the public websites of funds, municipalities, provinces and cultural institutions across the Netherlands, plus official government publications. A program checks them every day. It follows each site's robots.txt, pauses between requests and keeps only the facts, with a link to the original.":
+    "Van de openbare websites van fondsen, gemeenten, provincies en culturele instellingen in heel Nederland, en officiële overheidspublicaties. Een programma bekijkt ze elke dag. Het houdt zich aan de robots.txt van elke site, pauzeert tussen verzoeken en bewaart alleen de feiten, met een link naar het origineel.",
+  "Is every call checked?": "Wordt elke oproep gecontroleerd?",
+  "Yes. The program suggests calls and finds the deadline on the page, and a person checks each one before it appears here. Still, the organiser's page is what counts: always read it before you apply.":
+    "Ja. Het programma stelt oproepen voor en vindt de deadline op de pagina, en een mens controleert ze allemaal voordat ze hier verschijnen. Toch telt de pagina van de organisator: lees die altijd voordat je je aanmeldt.",
+  "What do \"Always open\" and \"Coming back\" mean?": "Wat betekenen \"Altijd open\" en \"Komt terug\"?",
+  "Always open: there is no deadline, you can apply any time. Coming back: the call returns every year or in rounds, but no round is open right now. Where we write \"expected around\", that is our estimate from earlier rounds; the organiser's page is what counts. As soon as a new round has a deadline, the call moves up to the main list.":
+    "Altijd open: er is geen deadline, je kunt altijd aanvragen. Komt terug: de oproep komt elk jaar of in rondes terug, maar nu is er geen ronde open. Waar we \"verwacht rond\" schrijven, is dat onze schatting op basis van eerdere rondes; de pagina van de organisator telt. Zodra een nieuwe ronde een deadline heeft, schuift de oproep naar de hoofdlijst.",
+  "Can I add an opportunity, or ask for one to be changed or removed?": "Kan ik een kans toevoegen, of vragen om er een aan te passen of te verwijderen?",
+  "Yes. Organisers can send in a call with the": "Ja. Organisatoren kunnen een oproep insturen met het", "form for organisers": "formulier voor organisatoren",
+  ", or ask for one to be corrected or removed the same way. A person checks every submission before it appears.": ", of op dezelfde manier vragen om een correctie of verwijdering. Een mens controleert elke inzending voordat die verschijnt.",
+  "Do you store anything about me?": "Bewaren jullie iets over mij?", "No account, no tracking. The site stores nothing about visitors.": "Geen account, geen tracking. De site bewaart niets over bezoekers.",
+  "Before you apply": "Voordat je aanvraagt", "Breadcrumb": "Kruimelpad",
+  // organisers' form
+  "/ Add an opportunity": "/ Kans toevoegen", "Add an opportunity": "Kans toevoegen",
+  "For funds, venues, festivals and municipalities. Send in your open call, grant or residency and it appears here once a person has checked it. Listing is free.":
+    "Voor fondsen, podia, festivals en gemeenten. Stuur je open call, subsidie of residentie in en die verschijnt hier zodra een mens hem heeft gecontroleerd. Vermelding is gratis.",
+  "The opportunity": "De kans", "Title": "Titel", "Choose": "Kies", "Link to the call on your own website": "Link naar de oproep op je eigen website",
+  "Deadline": "Deadline", "No fixed deadline": "Geen vaste deadline", "Who can apply": "Wie kan aanvragen",
+  "For example: visual artists living in Gelderland, graduated up to 5 years ago": "Bijvoorbeeld: beeldend kunstenaars die in Gelderland wonen, maximaal 5 jaar geleden afgestudeerd",
+  "What it pays or offers": "Wat het betaalt of biedt", "For example: €2,500 and a solo show": "Bijvoorbeeld: € 2.500 en een solotentoonstelling",
+  "Entry fee": "Inschrijfgeld", "None, or the amount": "Geen, of het bedrag", "Town, or Netherlands": "Plaats, of Nederland",
+  "Your organisation": "Je organisatie", "Organisation": "Organisatie", "Contact email, for questions about this listing": "Contactadres, voor vragen over deze vermelding",
+  "Your email is only used to check this listing. It is never published.": "Je e-mailadres wordt alleen gebruikt om deze vermelding te controleren. Het wordt nooit gepubliceerd.",
+  "Send for review": "Insturen ter controle",
+  "1. You send the form. It opens your email program with everything filled in.": "1. Je verstuurt het formulier. Je mailprogramma opent met alles ingevuld.",
+  "2. A person checks the call against your own page, usually within a few days.": "2. Een mens vergelijkt de oproep met je eigen pagina, meestal binnen een paar dagen.",
+  "3. It appears in the list, with a link to your page. Applications always go through you.": "3. Hij verschijnt in de lijst, met een link naar je pagina. Aanmeldingen lopen altijd via jou.",
+  "To correct or remove a listing, send the form again with the same title and say so under \"Who can apply\".": "Wil je een vermelding aanpassen of verwijderen? Stuur het formulier opnieuw met dezelfde titel en zeg het onder \"Wie kan aanvragen\".",
+  "Fill in {x}.": "Vul in: {x}.", "a title": "een titel", "a type": "een soort", "the link to your page": "de link naar je pagina",
+  "who can apply": "wie kan aanvragen", "your organisation": "je organisatie", "a contact email": "een contactadres",
+  "The link has to start with https:// and point to your own page.": "De link moet met https:// beginnen en naar je eigen pagina wijzen.",
+  "Check the contact email.": "Controleer het contactadres.", "Give a deadline, or tick \"No fixed deadline\".": "Geef een deadline, of vink \"Geen vaste deadline\" aan.",
+  "Your email program should open with everything filled in. Press send there to finish.": "Je mailprogramma opent met alles ingevuld. Druk daar op verzenden om af te ronden.",
+  "Submissions are not open yet in this prototype. Your text is below.": "Inzenden kan nog niet in dit prototype. Je tekst staat hieronder.",
+  // footer
+  "Add or correct an opportunity": "Kans toevoegen of aanpassen", "/ The year at a glance": "/ Het jaar in één oogopslag", "The year at a glance": "Het jaar in één oogopslag",
+  "Subscribe in Google Calendar, Apple Calendar or Outlook": "Abonneer je in Google Agenda, Apple Agenda of Outlook",
+  "All deadlines in your calendar": "Alle deadlines in je agenda", "RSS feed of new calls": "RSS-feed met nieuwe oproepen",
+  "New calls by email, once a week": "Nieuwe oproepen per mail, één keer per week",
+  "{n} opportunities from {s} sources": "{n} kansen uit {s} bronnen",
+  // cards and states
+  "Closed": "Gesloten", "Apply any time": "Altijd aan te vragen", "Comes back": "Komt terug", "today": "vandaag",
+  "in 1 day": "nog 1 dag", "in {n} days": "nog {n} dagen", "in {n} months": "nog {n} maanden",
+  "Expected around {m}": "Verwacht rond {m}", "Next round to be announced": "Volgende ronde nog niet bekend",
+  "Rewards:": "Vergoeding:", "Fees:": "Kosten:", "FREE": "GRATIS", "Yes": "Ja", "Deadline:": "Deadline:", "See more": "Meer zien", "via {x}": "via {x}",
+  "No open round with a deadline matches. See always open and coming back below.": "Geen open ronde met deadline gevonden. Kijk hieronder bij altijd open en komt terug.",
+  "No opportunities match.": "Geen kansen gevonden.", "Clear search and filters": "Zoekopdracht en filters wissen",
+  "{n} with a deadline": "{n} met deadline", "{n} always open": "{n} altijd open", "{n} coming back": "{n} komen terug", "1 coming back": "1 komt terug",
+  // the call's page
+  "To be announced": "Nog niet bekend", "See the organiser's page.": "Zie de pagina van de organisator.",
+  "What the organiser's page says": "Wat de pagina van de organisator zegt", "About this listing": "Over deze vermelding",
+  "Found on {x} and checked by a person. The organiser's page is what counts: read it before you apply.":
+    "Gevonden op {x} en gecontroleerd door een mens. De pagina van de organisator telt: lees die voordat je aanvraagt.",
+  "Key facts": "Kerngegevens", "Last round closed {d}": "Vorige ronde sloot {d}", "No deadline: apply any time": "Geen deadline: altijd aan te vragen",
+  "Rewards": "Vergoeding", "Fees": "Kosten", "Where": "Waar", "Field": "Discipline", "Go to the call": "Naar de oproep",
+  "Add to calendar": "In je agenda zetten", "Copy deadline": "Deadline kopiëren", "Opens the organiser's own page.": "Opent de pagina van de organisator.",
+  "More opportunities": "Meer kansen", "Deadline copied.": "Deadline gekopieerd.",
+  "Calendar file saved: open it to add the deadline, with a reminder a week before.": "Agendabestand opgeslagen: open het om de deadline toe te voegen, met een herinnering een week van tevoren.",
+  "{t} ({o}): deadline {d}. {l}": "{t} ({o}): deadline {d}. {l}", "to confirm": "nog te bevestigen",
+  // examples and resources
+  "Grants for starting makers": "Subsidies voor startende makers", "Residencies in Nijmegen": "Residenties in Nijmegen",
+  "Open calls in Arnhem": "Open calls in Arnhem", "Music in Gelderland": "Muziek in Gelderland",
+  "Book a free online talk with a funding adviser about your plan.": "Plan een gratis online gesprek met een financieringsadviseur over je plan.",
+  "Funding for Gelderland makers": "Geld voor Gelderse makers", "Cultuur Oost's overview of funds and subsidies in the province.": "Het overzicht van Cultuur Oost van fondsen en subsidies in de provincie.",
+  "ArtEZ subsidy guide": "Subsidiewijzer ArtEZ", "Funds and schemes for artists and designers, sorted by field.": "Fondsen en regelingen voor kunstenaars en ontwerpers, per discipline.",
+  "Talent development grant": "Regeling Talentontwikkeling", "Creative Industries Fund NL: a year to invest in your own development.": "Stimuleringsfonds Creatieve Industrie: een jaar om in je eigen ontwikkeling te investeren.",
+  "Preview of {n} calls from the database, {u} not reviewed yet. Check every call on the organiser's page before applying.":
+    "Voorbeeld van {n} oproepen uit de database, {u} nog niet gecontroleerd. Controleer elke oproep op de pagina van de organisator voordat je je aanmeldt.",
+  "Showing {n} reviewed calls. Check every call on the organiser's page before applying.": "{n} gecontroleerde oproepen. Controleer elke oproep op de pagina van de organisator voordat je je aanmeldt.",
+  // year page
+  "When calls close and funds open their rounds, month by month. Dates from earlier years are estimates: the organiser's page is what counts.":
+    "Wanneer oproepen sluiten en fondsen hun rondes openen, per maand. Data uit eerdere jaren zijn schattingen: de pagina van de organisator telt.",
+  "Deadline known": "Deadline bekend", "Expected, from earlier rounds": "Verwacht, op basis van eerdere rondes",
+  "deadline {d}": "deadline {d}", "expected": "verwacht", "Nothing known yet": "Nog niets bekend", "{n} calls": "{n} oproepen", "1 call": "1 oproep",
+  "Plus {n} always open: you can apply to those any time.": "Plus {n} altijd open: daar kun je altijd aanvragen.", "See them": "Bekijk ze",
+  "Nederlands": "English", "Please send me the weekly email with new open calls.": "Stuur me graag de wekelijkse mail met nieuwe open calls.",
+};
+let LANG = "en";
+try { LANG = localStorage.getItem("lang") || ""; } catch (e) { LANG = ""; }
+if (LANG !== "nl" && LANG !== "en") LANG = /^nl\b/i.test(navigator.language || "") ? "nl" : "en";
+const LOCALE = () => LANG === "nl" ? "nl-NL" : "en-GB";
+function t(s, vars) {
+  let out = LANG === "nl" ? (NL[s] ?? s) : s;
+  if (vars) out = out.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m);
+  return out;
+}
+/* swap the static text and labels; anything marked data-dyn is written by the script */
+function translateStatic() {
+  document.documentElement.lang = LANG;
+  const skip = el => el.closest("[data-dyn], script, style");
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    if (skip(n.parentElement)) continue;
+    if (n.__en === undefined) { const k = n.nodeValue.replace(/\s+/g, " ").trim(); if (!k || !(k in NL)) continue; n.__en = n.nodeValue; n.__key = k; }
+    const lead = n.__en.match(/^\s*/)[0], tail = n.__en.match(/\s*$/)[0];
+    n.nodeValue = LANG === "nl" ? lead + NL[n.__key] + tail : n.__en;
+  }
+  for (const el of document.querySelectorAll("[placeholder], [aria-label], [title]")) {
+    if (el.closest("[data-dyn]") && !el.matches("[data-dyn]")) continue;
+    for (const a of ["placeholder", "aria-label", "title"]) {
+      if (!el.hasAttribute(a)) continue;
+      const key = "en" + a.replace("-", "");
+      if (el.dataset[key] === undefined) { if (!(el.getAttribute(a) in NL)) continue; el.dataset[key] = el.getAttribute(a); }
+      el.setAttribute(a, t(el.dataset[key]));
+    }
+  }
+  const b = document.getElementById("langBtn");
+  b.textContent = LANG === "nl" ? "EN" : "NL";
+  b.setAttribute("aria-label", LANG === "nl" ? "English" : "Nederlands");
+}
+document.getElementById("langBtn").addEventListener("click", () => {
+  LANG = LANG === "nl" ? "en" : "nl";
+  try { localStorage.setItem("lang", LANG); } catch (e) { /* private mode: only for this visit */ }
+  translateStatic(); fillLists(); render(); route();
+});
+
+const EXAMPLES = ["Grants for starting makers", "Residencies in Nijmegen", "Open calls in Arnhem", "Music in Gelderland", "Free to apply"];
+const RESOURCES = [
+  {title: "Gelders Adviespunt Cultuurfinanciering", text: "Book a free online talk with a funding adviser about your plan.",
+   url: "https://cultuuroost.nl/kennis-en-actueel/gelders-adviespunt-cultuurfinanciering", color: "#0b7285",
+   icon: '<path d="M4 5h16v11H8l-4 4z"/>'},
+  {title: "Funding for Gelderland makers", text: "Cultuur Oost's overview of funds and subsidies in the province.",
+   url: "https://cultuuroost.nl/kennis-en-actueel/geldzaken", color: "#5f3dc4",
+   icon: '<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h4a1.5 1.5 0 010 3h-3a1.5 1.5 0 000 3H14"/>'},
+  {title: "ArtEZ subsidy guide", text: "Funds and schemes for artists and designers, sorted by field.",
+   url: "https://www.artez.nl/en/study-at-artez/after-your-study/entrepreneurship/subsidy-guide/subsidiewijzer-art-design", color: "#c2255c",
+   icon: '<path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h6"/>'},
+  {title: "Talent development grant", text: "Creative Industries Fund NL: a year to invest in your own development.",
+   url: "https://www.stimuleringsfonds.nl/en/grants/talent-development-grant-scheme", color: "#2b8a3e",
+   icon: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'}
+];
+const FIELDS = [
+  ["Visual arts", /\b(beeldend|visual|paper|karton|cardboard|schilder|painting|sculpt|photo|foto)/i],
+  ["Design and fashion", /\b(design|ontwerp|fashion|mode|textile)/i],
+  ["Music", /\b(music|muziek|musician|muzikant|band|pop)\b/i],
+  ["Film and media", /\b(film|video|media|xr|games?)\b/i],
+  ["Performing arts", /\b(theat|dans|dance|performance|performing|podium)/i],
+  ["Writing", /\b(writ|schrijf|literat|letteren|poet)/i],
+];
+const PER_PAGE = 12;
+const AVATAR_COLORS = ["#3b5bdb", "#0b7285", "#5f3dc4", "#c2255c", "#2b8a3e", "#e8590c", "#495057"];
+
+const state = { calls: [], q: "", type: "", field: "", place: "", reward: "", free: false, rolling: false,
+                showClosed: false, sort: "deadline", page: 1 };
+
+const today = new Date(); today.setHours(0,0,0,0);
+const parseDate = s => { if (!s) return null; const [y,m,d] = String(s).split("-").map(Number); const dt = new Date(y, m-1, d); return isNaN(dt) ? null : dt; };
+const daysLeft = dt => Math.round((dt - today) / 86400000);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+const isFree = c => !c.entry_fee || /^(none|geen|no|free|gratis)\b/i.test(c.entry_fee);
+const fmtDate = dt => dt.toLocaleDateString(LOCALE(), { day: "numeric", month: "long", year: "numeric" });
+const slug = c => (c.title + " " + c.organizer).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_-]+/g, "-").slice(0, 90);
+const typeName = k => t({ "open call": "Open Call", grant: "Grant", residency: "Residency", prize: "Prize", programme: "Programme", commission: "Commission" }[k] || "Open Call");
+const fieldsOf = c => { const text = [c.title, c.who_can_apply, c.organizer].join(" ");
+  const f = FIELDS.filter(([, re]) => re.test(text)).map(([name]) => name); return f.length ? f : ["All fields"]; };
+
+/* Where a call belongs: a round with a deadline (open / soon), always open
+   (rolling), coming back (recurring, or no date yet), or closed. */
+const RECUR = /jaarlijks|elk jaar|ieder jaar|rondes?\b|rounds?\b|annual|yearly|every (year|two years)|expected|volgende/i;
+function phase(c) {
+  const dt = parseDate(c.deadline);
+  if (dt && daysLeft(dt) >= 0) { const n = daysLeft(dt); return { kind: n <= 14 ? "soon" : "open", n, dt }; }
+  if (c.timing === "rolling") return { kind: "rolling" };
+  if (c.timing === "recurring" || c.expected || RECUR.test(c.deadline_text || "")) return { kind: "back", dt };
+  if (dt || /closed/i.test(c.status || "")) return { kind: "closed", n: dt ? daysLeft(dt) : -1, dt };
+  return { kind: "back" };          // no date yet: "to be announced"
+}
+const monthName = ym => { const [y, m] = ym.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString(LOCALE(), { month: "long", year: "numeric" }); };
+function backText(c) {
+  if (c.expected) return t("Expected around {m}", { m: monthName(c.expected) });
+  return c.deadline_text ? esc(c.deadline_text) : t("Next round to be announced");
+}
+function countdown(p) {
+  if (p.kind === "closed") return `<span class="muted">${t("Closed")}</span>`;
+  if (p.kind === "rolling") return `<span class="always">${t("Apply any time")}</span>`;
+  if (p.kind === "back") return `<span class="muted">${t("Comes back")}</span>`;
+  const txt = p.n === 0 ? t("today") : p.n === 1 ? t("in 1 day") : p.n < 60 ? t("in {n} days", { n: p.n }) : t("in {n} months", { n: Math.round(p.n / 30.4) });
+  return `<span class="${p.kind === "soon" ? "soon" : ""}">${txt}</span>`;
+}
+function initials(name) {
+  const words = name.replace(/\b(gemeente|provincie|and|en|the|de|het)\b/gi, "").trim().split(/\s+/);
+  return (words[0]?.[0] || "?").toUpperCase() + (words[1]?.[0] || "").toUpperCase();
+}
+function avatar(name) {
+  let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `<span class="avatar" style="background:${AVATAR_COLORS[h % AVATAR_COLORS.length]}" aria-hidden="true">${esc(initials(name))}</span>`;
+}
+
+/* Search in plain words: every meaningful word has to match somewhere.
+   "Residencies in Nijmegen" -> residency + nijmegen. */
+const STOP = new Set(["in", "for", "the", "a", "an", "of", "and", "to", "voor", "en", "de", "het", "een", "van", "met", "with", "near", "bij", "calls", "call", "opportunities"]);
+const ALIAS = { residencies: "residency", residenties: "residency", residentie: "residency", grants: "grant", subsidies: "grant",
+                subsidie: "grant", prizes: "prize", prijs: "prize", programmes: "programme", programs: "programme",
+                musicians: "music", makers: "maker", artists: "artist", starting: "start", beginnende: "start", startende: "start" };
+/* Words that stand for a few ways organisers say the same thing. */
+const SYN = { start: ["start", "young", "graduat", "talent", "beginn", "up to 30"],
+              maker: ["maker", "artist", "kunstenaar", "musician", "filmmaker", "designer"],
+              artist: ["artist", "maker", "kunstenaar"], music: ["music", "muziek", "musician", "pop"] };
+function matches(c, q) {
+  if (!q) return true;
+  const words = q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w && !STOP.has(w)).map(w => ALIAS[w] || w);
+  const hay = [c.title, c.organizer, c.place, c.who_can_apply, c.type, typeName(c.type), fieldsOf(c).join(" "), fieldsOf(c).map(f => t(f)).join(" "),
+               isFree(c) ? "free apply" : "", c.deadline_text].join(" ").toLowerCase();
+  return words.every(w => (SYN[w] || [w]).some(v => hay.includes(v) || (v.length > 4 && hay.includes(v.slice(0, -1)))));
+}
+
+function filtered() {
+  let list = state.calls.filter(c => {
+    const p = phase(c);
+    if (state.type && c.type !== state.type) return false;
+    if (state.field && !fieldsOf(c).includes(state.field)) return false;
+    if (state.place && c.place !== state.place) return false;
+    if (state.reward === "paid" && !c.pays_artist) return false;
+    if (state.reward === "unknown" && c.pays_artist) return false;
+    if (state.free && !isFree(c)) return false;
+    if (!state.showClosed && p.kind === "closed") return false;
+    return matches(c, state.q);
+  });
+  const rank = c => ({ soon: 0, open: 0, rolling: 1, back: 1, closed: 2 })[phase(c).kind];
+  list.sort((a, b) => {
+    if (state.sort === "title") return a.title.localeCompare(b.title);
+    if (state.sort === "new") return String(b.first_seen || "").localeCompare(String(a.first_seen || ""));
+    const r = rank(a) - rank(b);
+    if (r) return r;
+    const da = a.deadline || "", db = b.deadline || "";
+    if (rank(a) === 2) return db.localeCompare(da);
+    return state.sort === "-deadline" ? db.localeCompare(da) : da.localeCompare(db);
+  });
+  return list;
+}
+
+function card(c) {
+  const p = phase(c);
+  const href = `#/call/${slug(c)}`;
+  return `
+  <article class="card ${p.kind === "closed" ? "closed" : ""}">
+    ${avatar(c.organizer)}
+    <h2 class="title"><a href="${href}">${esc(c.title)}</a></h2>
+    <div class="org">${esc(c.organizer)}</div>
+    <span class="typelabel">${typeName(c.type)}</span>
+    <dl class="meta">
+      <dt>${t("Rewards:")}</dt><dd>${c.pays_artist ? esc(c.pays_artist) : `<span class="muted">${t("Not stated")}</span>`}</dd>
+      <dt>${t("Fees:")}</dt><dd>${isFree(c) ? `<span class="badge free">${t("FREE")}</span>` : `<span class="badge fee">${t("Yes")}</span>`}</dd>
+      <dt>${t("Deadline:")}</dt><dd>${countdown(p)}</dd>
+    </dl>
+    <div class="cardfoot">
+      <a class="more" href="${href}">${t("See more")}</a>
+      <span class="via">${t("via {x}", { x: esc(c.found_via) })}</span>
+    </div>
+  </article>`;
+}
+
+function render() {
+  const all = filtered();
+  const list = all.filter(c => !["rolling", "back"].includes(phase(c).kind));
+  const rolling = all.filter(c => phase(c).kind === "rolling");
+  const back = all.filter(c => phase(c).kind === "back")
+    .sort((a, b) => (a.expected || "9999").localeCompare(b.expected || "9999") || a.title.localeCompare(b.title));
+  document.getElementById("alwaysOpen").hidden = !rolling.length;
+  document.getElementById("gridRolling").innerHTML = rolling.map(card).join("");
+  document.getElementById("comingBack").hidden = !back.length;
+  document.getElementById("listBack").innerHTML = back.map(c => `<li>
+      ${avatar(c.organizer)}
+      <div><div class="t"><a href="#/call/${slug(c)}">${esc(c.title)}</a></div><div class="o">${esc(c.organizer)} · ${typeName(c.type)}</div></div>
+      <div class="when">${backText(c)}</div>
+      <a class="more" href="#/call/${slug(c)}">${t("See more")}</a></li>`).join("");
+  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+  state.page = Math.min(state.page, pages);
+  const start = (state.page - 1) * PER_PAGE;
+  const slice = list.slice(start, start + PER_PAGE);
+  document.getElementById("grid").innerHTML = slice.length ? slice.map(card).join("")
+    : `<div class="empty">${rolling.length || back.length ? t("No open round with a deadline matches. See always open and coming back below.") : t("No opportunities match.")} <br><br><button class="btn light" type="button" id="reset">${t("Clear search and filters")}</button></div>`;
+  const n = list.length;
+  document.getElementById("count").textContent = t("{n} with a deadline", { n }) +
+    (rolling.length ? " · " + t("{n} always open", { n: rolling.length }) : "") + (back.length ? " · " + (back.length === 1 ? t("1 coming back") : t("{n} coming back", { n: back.length })) : "");
+  document.getElementById("prev").disabled = state.page <= 1;
+  document.getElementById("next").disabled = state.page >= pages;
+  for (const [id, key] of [["fType", "type"], ["fField", "field"], ["fPlace", "place"], ["fReward", "reward"]])
+    document.getElementById(id).classList.toggle("set", !!state[key]);
+}
+
+/* ---------- the call's own page ---------- */
+function showDetail(c) {
+  const p = phase(c);
+  const when = p.kind === "rolling" ? t("Always open") : p.kind === "back" ? backText(c)
+    : p.dt ? fmtDate(p.dt) : (c.deadline_text ? esc(c.deadline_text) : t("To be announced"));
+  const others = state.calls.filter(o => o !== c && ["open", "soon"].includes(phase(o).kind)).slice(0, 3);
+  const view = document.getElementById("detailView");
+  view.innerHTML = `
+    <nav class="crumbs" aria-label="${t("Breadcrumb")}"><a href="#/">${t("Opportunities")}</a> / ${typeName(c.type)}</nav>
+    <div class="detail">
+      <article>
+        <div class="orgline">${avatar(c.organizer)}<span>${esc(c.organizer)}</span></div>
+        <h1>${esc(c.title)}</h1>
+        <span class="typelabel">${typeName(c.type)}</span>
+        <h2>${t("Who can apply")}</h2>
+        <p>${c.who_can_apply ? esc(c.who_can_apply) : t("See the organiser's page.")}</p>
+        ${c.evidence ? `<h2>${t("What the organiser's page says")}</h2><blockquote>${esc(c.evidence)}</blockquote>` : ""}
+        <h2>${t("About this listing")}</h2>
+        <p>${t("Found on {x} and checked by a person. The organiser's page is what counts: read it before you apply.", { x: esc(c.found_via) })}</p>
+      </article>
+      <aside class="side" aria-label="${t("Key facts")}">
+        <div><div class="muted">${t("Deadline")}</div><div class="big">${when}</div><div>${countdown(p)}</div>
+          ${p.kind === "back" && p.dt ? `<div class="muted">${t("Last round closed {d}", { d: fmtDate(p.dt) })}</div>` : ""}
+          ${p.kind === "rolling" ? `<div class="muted">${t("No deadline: apply any time")}</div>` : ""}
+          ${p.dt && c.deadline_text && p.kind !== "back" ? `<div class="muted">${esc(c.deadline_text)}</div>` : ""}</div>
+        <dl class="meta">
+          <dt>${t("Rewards")}</dt><dd>${c.pays_artist ? esc(c.pays_artist) : t("Not stated")}</dd>
+          <dt>${t("Fees")}</dt><dd>${isFree(c) ? `<span class="badge free">${t("FREE")}</span>` : esc(c.entry_fee)}</dd>
+          <dt>${t("Where")}</dt><dd>${esc(c.place || "Nederland")}</dd>
+          <dt>${t("Field")}</dt><dd>${esc(fieldsOf(c).map(f => t(f)).join(", "))}</dd>
+        </dl>
+        <div class="actions">
+          <a class="btn" href="${esc(c.link)}" target="_blank" rel="noopener">${t("Go to the call")}</a>
+          ${c.deadline && p.kind !== "closed" && p.kind !== "back" ? `<button class="btn light" type="button" id="addCal">${t("Add to calendar")}</button>` : ""}
+          <button class="btn light" type="button" id="copyDeadline">${t("Copy deadline")}</button>
+        </div>
+        <p class="note" id="copyNote">${t("Opens the organiser's own page.")}</p>
+      </aside>
+    </div>
+    ${others.length ? `<section class="block"><h2>${t("More opportunities")}</h2><div class="grid" style="padding:0">${others.map(card).join("")}</div></section>` : ""}`;
+  view.querySelector("#addCal")?.addEventListener("click", () => {
+    downloadIcs(c);
+    view.querySelector("#copyNote").textContent = t("Calendar file saved: open it to add the deadline, with a reminder a week before.");
+  });
+  view.querySelector("#copyDeadline").addEventListener("click", async () => {
+    const text = t("{t} ({o}): deadline {d}. {l}", { t: c.title, o: c.organizer, d: p.dt ? fmtDate(p.dt) : (c.deadline_text || t("to confirm")), l: c.link });
+    const note = view.querySelector("#copyNote");
+    try { await navigator.clipboard.writeText(text); note.textContent = t("Deadline copied."); }
+    catch (err) { note.textContent = text; }
+  });
+}
+
+/* One deadline as a calendar file (the same as in deadlines.ics) */
+function icsText(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/[;,]/g, m => "\\" + m).replace(/\n/g, "\\n"); }
+function downloadIcs(c) {
+  const d = c.deadline.replace(/-/g, "");
+  const next = new Date(c.deadline + "T12:00:00"); next.setDate(next.getDate() + 1);
+  const end = next.toISOString().slice(0, 10).replace(/-/g, "");
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const page = location.href.split("#")[0] + "#/call/" + slug(c);
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Open Calls//Deadline//EN", "BEGIN:VEVENT",
+    "UID:" + slug(c) + "@opencalls", "DTSTAMP:" + stamp, "DTSTART;VALUE=DATE:" + d, "DTEND;VALUE=DATE:" + end,
+    "SUMMARY:" + icsText("Deadline: " + c.title), "DESCRIPTION:" + icsText([c.organizer, c.link].filter(Boolean).join(" · ")),
+    "URL:" + page, "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-P7D", "DESCRIPTION:" + icsText("One week left: " + c.title),
+    "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+  a.download = "deadline-" + slug(c).slice(0, 40) + ".ics";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- organisers' form ---------- */
+document.getElementById("submitForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.currentTarget, v = n => (f.elements[n].value || "").trim();
+  const err = document.getElementById("formErr");
+  const missing = [["title","a title"],["type","a type"],["link","the link to your page"],["who","who can apply"],["org","your organisation"],["email","a contact email"]]
+    .filter(([n]) => !v(n)).map(([, label]) => t(label));
+  if (missing.length) { err.textContent = t("Fill in {x}.", { x: missing.join(", ") }); return; }
+  if (!/^https?:\/\/\S+\.\S+/.test(v("link"))) { err.textContent = t("The link has to start with https:// and point to your own page."); return; }
+  if (!/^\S+@\S+\.\S+$/.test(v("email"))) { err.textContent = t("Check the contact email."); return; }
+  if (!v("deadline") && !f.elements.rolling.checked) { err.textContent = t("Give a deadline, or tick \"No fixed deadline\"."); return; }
+  err.textContent = "";
+  // One "key: value" per line, so the pipeline can read it without AI.
+  const body = [
+    "OPPORTUNITY SUBMISSION v1",
+    "title: " + v("title"), "type: " + v("type"), "link: " + v("link"),
+    "deadline: " + (f.elements.rolling.checked ? "rolling" : v("deadline")),
+    "who_can_apply: " + v("who").replace(/\s+/g, " "), "pays_artist: " + v("reward"),
+    "entry_fee: " + v("fee"), "place: " + v("place"),
+    "organizer: " + v("org"), "contact: " + v("email"),
+  ].join("\n");
+  const note = document.getElementById("formNote");
+  if (SUBMIT_TO) {
+    location.href = "mailto:" + SUBMIT_TO + "?subject=" + encodeURIComponent("Opportunity: " + v("title")) + "&body=" + encodeURIComponent(body);
+    note.textContent = t("Your email program should open with everything filled in. Press send there to finish.");
+  } else {
+    note.textContent = t("Submissions are not open yet in this prototype. Your text is below.");
+    note.insertAdjacentHTML("beforeend", "<pre style='white-space:pre-wrap'></pre>");
+    note.querySelector("pre").textContent = body;
+  }
+});
+
+let listScroll = 0;
+function route() {
+  const m = location.hash.match(/^#\/call\/(.+)$/);
+  const list = document.getElementById("listView"), detail = document.getElementById("detailView");
+  const submit = document.getElementById("submitView"), year = document.getElementById("yearView");
+  const c = m && state.calls.find(x => slug(x) === decodeURIComponent(m[1]));
+  submit.hidden = location.hash !== "#/submit";
+  year.hidden = location.hash !== "#/year";
+  document.querySelectorAll(".nav a").forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === (location.hash === "#/year" ? "#/year" : "#/")));
+  document.querySelectorAll(".nav a[aria-current]").forEach(a => a.setAttribute("aria-current", "page"));
+  if (location.hash === "#/year") {
+    if (!list.hidden) listScroll = window.scrollY;
+    renderYear(); list.hidden = true; detail.hidden = true; window.scrollTo(0, 0);
+    document.title = t("The year at a glance") + ": Open Calls Gelderland";
+  } else if (location.hash === "#/submit") {
+    if (!list.hidden) listScroll = window.scrollY;
+    list.hidden = true; detail.hidden = true; window.scrollTo(0, 0);
+    document.title = t("Add an opportunity") + ": Open Calls Gelderland";
+  } else if (c) {
+    if (!list.hidden) listScroll = window.scrollY;
+    showDetail(c); list.hidden = true; detail.hidden = false; window.scrollTo(0, 0);
+    document.title = `${c.title}: Open Calls Gelderland`;
+  } else if (!/^#(faq|resources|faq-add|alwaysOpen)$/.test(location.hash)) {
+    const was = list.hidden;
+    list.hidden = false; detail.hidden = true; document.title = "Open Calls Gelderland";
+    if (was) window.scrollTo(0, listScroll);
+  } else {
+    list.hidden = false; detail.hidden = true;
+    if (location.hash === "#faq-add") document.getElementById("faq-add").open = true;
+    document.querySelector(location.hash)?.scrollIntoView();
+  }
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- controls ---------- */
+function setFilter(key, value, id) {
+  Object.assign(state, { [key]: value, page: 1 });
+  if (id) document.getElementById(id).value = value;
+  location.hash = "#/"; render();
+  document.getElementById("pageTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.id === "reset") {
+    Object.assign(state, { q: "", type: "", field: "", place: "", reward: "", free: false, rolling: false, showClosed: false, page: 1 });
+    document.getElementById("q").value = "";
+    ["fType", "fField", "fPlace", "fReward"].forEach(id => document.getElementById(id).value = "");
+    ["fFree", "fClosed"].forEach(id => document.getElementById(id).setAttribute("aria-pressed", "false"));
+    render(); return;
+  }
+  const ex = t.closest("[data-example]");
+  if (ex) { const q = document.getElementById("q"); q.value = ex.dataset.example; state.q = q.value; state.page = 1; render(); return; }
+  const b = t.closest("[data-browse]");
+  if (b) { const [key, id] = b.dataset.browse.split(":"); setFilter(key, b.dataset.value, id); }
+});
+const bindChip = (id, key) => document.getElementById(id).addEventListener("click", e => {
+  state[key] = !state[key]; e.currentTarget.setAttribute("aria-pressed", state[key]); state.page = 1; render();
+});
+bindChip("fFree", "free"); bindChip("fClosed", "showClosed");
+for (const [id, key] of [["fType", "type"], ["fField", "field"], ["fPlace", "place"], ["fReward", "reward"], ["sortBy", "sort"]])
+  document.getElementById(id).addEventListener("change", e => { state[key] = e.target.value; state.page = 1; render(); });
+const q = document.getElementById("q");
+q.addEventListener("input", () => { state.q = q.value.trim(); state.page = 1; render(); });
+q.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("count").scrollIntoView({ behavior: "smooth", block: "center" }); });
+document.getElementById("searchBtn").addEventListener("click", () => { state.q = q.value.trim(); state.page = 1; render(); });
+const turn = d => () => { state.page += d; render(); document.getElementById("count").scrollIntoView({ block: "center" }); };
+document.getElementById("prev").addEventListener("click", turn(-1));
+document.getElementById("next").addEventListener("click", turn(1));
+
+function fillLists() {
+  const calls = state.calls;
+  const tally = arr => { const m = new Map(); arr.forEach(x => m.set(x, (m.get(x) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
+  const places = tally(calls.map(c => c.place).filter(Boolean));
+  const fields = tally(calls.flatMap(fieldsOf));
+  const types = tally(calls.map(c => c.type || "open call"));
+  document.getElementById("fPlace").innerHTML = `<option value="">${t("Place")}</option>` + places.map(([p]) => `<option>${esc(p)}</option>`).join("");
+  document.getElementById("fField").innerHTML = `<option value="">${t("Artistic field")}</option>` + fields.map(([f]) => `<option value="${esc(f)}">${esc(t(f))}</option>`).join("");
+  document.getElementById("fPlace").value = state.place; document.getElementById("fField").value = state.field;
+  const li = (key, id, [value, n], label) => `<li><button type="button" data-browse="${key}:${id}" data-value="${esc(value)}">${esc(label || value)} <span class="n">${n}</span></button></li>`;
+  document.getElementById("bPlaces").innerHTML = places.map(x => li("place", "fPlace", x)).join("");
+  document.getElementById("bFields").innerHTML = fields.map(x => li("field", "fField", x, t(x[0]))).join("");
+  document.getElementById("bTypes").innerHTML = types.map(x => li("type", "fType", x, typeName(x[0]))).join("");
+  document.getElementById("examples").innerHTML = EXAMPLES.map(x => `<li><button type="button" data-example="${esc(t(x))}">${esc(t(x))}</button></li>`).join("");
+  document.getElementById("resList").innerHTML = RESOURCES.map(r => `
+    <a class="res" href="${r.url}" target="_blank" rel="noopener">
+      <div class="pic" style="background:${r.color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${r.icon}</svg></div>
+      <div class="txt"><h3>${esc(t(r.title))}</h3><p>${esc(t(r.text))}</p></div>
+    </a>`).join("");
+  const sources = new Set(calls.map(c => c.found_via));
+  document.getElementById("sourceLine").textContent = "Open Calls Gelderland: " + t("{n} opportunities from {s} sources", { n: calls.length, s: sources.size });
+  const years = calls.map(c => parseDate(c.deadline)).filter(d => d && d >= today).map(d => d.getFullYear());
+  const span = [today.getFullYear(), ...years];
+  const lo = Math.min(...span), hi = Math.max(...span);
+  document.getElementById("pageTitle").textContent = `${t("Open calls and grants for artists")} ${lo}${hi > lo ? "–" + String(hi).slice(2) : ""}`;
+  document.getElementById("dataNote").textContent = t(state.note.text, state.note.vars);
+}
+
+/* ---------- the year at a glance ----------
+   Twelve months from this one. A call sits in the month of its deadline; a
+   call that comes back sits in its expected month, or in the month its last
+   round closed, a year on. */
+function yearMonth(c) {
+  const p = phase(c);
+  if (p.kind === "rolling" || p.kind === "closed" && !c.timing) return null;
+  if (p.dt && p.n >= 0) return { ym: c.deadline.slice(0, 7), due: true, day: p.dt.getDate() };
+  if (c.expected) return { ym: c.expected, due: false };
+  const last = parseDate(c.deadline);
+  if (last && p.kind === "back") {
+    const next = new Date(last); while (next < today) next.setFullYear(next.getFullYear() + 1);
+    return { ym: `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`, due: false };
+  }
+  return null;
+}
+function renderYear() {
+  const months = [];
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
+    months.push({ ym: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, d, calls: [] });
+  }
+  const at = Object.fromEntries(months.map(m => [m.ym, m]));
+  for (const c of state.calls) {
+    const y = yearMonth(c);
+    if (y && at[y.ym]) at[y.ym].calls.push({ c, ...y });
+  }
+  document.getElementById("months").innerHTML = months.map((m, i) => {
+    m.calls.sort((a, b) => (b.due - a.due) || (a.day || 99) - (b.day || 99) || a.c.title.localeCompare(b.c.title));
+    const name = m.d.toLocaleDateString(LOCALE(), { month: "long" });
+    const yr = i === 0 || m.d.getMonth() === 0 ? " " + m.d.getFullYear() : "";
+    const count = m.calls.length === 1 ? t("1 call") : t("{n} calls", { n: m.calls.length });
+    return `<section class="month${i === 0 ? " now" : ""}" aria-label="${esc(name + yr)}">
+      <h2>${esc(name.charAt(0).toUpperCase() + name.slice(1) + yr)}${m.calls.length ? `<span>${count}</span>` : ""}</h2>
+      ${m.calls.length ? `<ul>${m.calls.map(x => `<li><i class="dot ${x.due ? "due" : "exp"}"></i><span><a href="#/call/${slug(x.c)}">${esc(x.c.title)}</a>
+        <small>${esc(x.c.organizer)} · ${x.due ? t("deadline {d}", { d: x.day + " " + name }) : t("expected")}</small></span></li>`).join("")}</ul>`
+        : `<p class="none">${t("Nothing known yet")}</p>`}
+    </section>`;
+  }).join("");
+  const rolling = state.calls.filter(c => phase(c).kind === "rolling").length;
+  document.getElementById("yearRolling").innerHTML = rolling
+    ? `${t("Plus {n} always open: you can apply to those any time.", { n: rolling })} <a href="#alwaysOpen">${t("See them")}</a>` : "";
+}
+
+async function start() {
+  state.calls = SAMPLE;
+  state.note = { text: "Prototype with example data from the first collection run in Gelderland. Check every call on the organiser's page before applying." };
+  translateStatic();
+  try {
+    const r = await fetch("calls.json", { cache: "no-store" });
+    if (r.ok) {
+      const data = await r.json();
+      if (Array.isArray(data) && data.length) {
+        state.calls = data;
+        const unreviewed = data.filter(c => c.reviewed === false).length;
+        state.note = unreviewed
+          ? { text: "Preview of {n} calls from the database, {u} not reviewed yet. Check every call on the organiser's page before applying.", vars: { n: data.length, u: unreviewed } }
+          : { text: "Showing {n} reviewed calls. Check every call on the organiser's page before applying.", vars: { n: data.length } };
+      }
+    }
+  } catch (e) { /* no calls.json next to the page: keep the example data */ }
+  fillLists(); render(); route();
+}
+start();
+</script>
+</body>
+</html>

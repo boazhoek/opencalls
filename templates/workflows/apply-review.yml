@@ -1,0 +1,88 @@
+# In the PRIVATE data repository.
+# When you close the review issue (on your phone or anywhere), the ticked
+# calls are approved and the website is updated.
+#
+# Needs (Settings > Secrets and variables > Actions):
+#   variables  CODE_REPO   e.g. boazhoek/opencalls      (public, no token needed)
+#              SITE_REPO   e.g. boazhoek/opencalls-site
+#   secrets    SITE_REPO_TOKEN  fine-grained token: site repo, Contents read/write
+name: Apply review
+
+on:
+  issues:
+    types: [closed]
+
+permissions:
+  contents: write                  # save the decisions in this repository
+  issues: write                    # say what happened in the issue
+
+concurrency:
+  group: apply-review
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: ${{ contains(github.event.issue.labels.*.name, 'review') && github.event.issue.state_reason != 'not_planned' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Get the data
+        uses: actions/checkout@v4
+        with:
+          path: data
+
+      - name: Get the code
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.CODE_REPO }}
+          path: code
+
+      - name: Get the website
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.SITE_REPO }}
+          token: ${{ secrets.SITE_REPO_TOKEN }}
+          path: site
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"     # these steps need nothing beyond Python itself
+
+      - name: Approve the ticked calls
+        env:
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          echo "START=$(date -u +%Y-%m-%dT%H:%M:%S+00:00)" >> "$GITHUB_ENV"
+          sleep 1                                   # decisions get a later time than START
+          printf '%s' "$BODY" > issue.md
+          python code/run.py --db data/opencalls.sqlite apply-issue issue.md | tee result.txt
+
+      - name: Save the decisions
+        run: |
+          cd data
+          git config user.name "opencalls-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python ../code/run.py sync --data . --role human --since "$START" \
+            --message "Review from issue #${{ github.event.issue.number }}"
+
+      - name: Update the website
+        run: |
+          cd site
+          git config user.name "opencalls-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd ..
+          python code/run.py publish --data data --site site --frontend code/frontend \
+            --message "Review from issue #${{ github.event.issue.number }}" | tee -a result.txt
+
+      - name: Say what happened
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ job.status }}
+        run: |
+          if [ "$OUTCOME" = "success" ]; then
+            { echo "Done:"; sed 's/^/- /' result.txt; } > comment.md
+          else
+            echo "Something went wrong; nothing was changed on the website. See the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > comment.md
+          fi
+          gh issue comment ${{ github.event.issue.number }} -R ${{ github.repository }} --body-file comment.md

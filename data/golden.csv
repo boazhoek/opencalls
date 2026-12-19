@@ -1,0 +1,12 @@
+url,expect,title_contains,deadline,checked,notes
+https://www.coda-apeldoorn.nl/nieuws/41/open-call-coda-paper-art-2027,call,Paper Art,2026-06-30,claude,"Page: 'Dien je voorstel uiterlijk 30 juni 2026 in'"
+https://www.coda-apeldoorn.nl/pagina/91/01-01-2027,call,Paper Art,2026-06-30,claude,"Tricky: 'voor 1 juli 2026' plus 'after 30 June not processed' -> last day 30 June; form now closed"
+https://www.goshort.nl/en/industry/dutch-short-film-pitch-1,call,Film Pitch,2026-08-31,claude,"Page: 'no later than 31 August 2026'"
+https://janwieger-vandenberg-d3yb.squarespace.com/toekomstdenkers-open-call,call,Toekomstdenkers,2023-12-18,claude,"Old edition: 'vóór maandag 18 december 2023' (should come out Closed)"
+https://fdfarnhem.nl/nieuws/open-call-samenwerking-met-state-fashion,call,State of Fashion,2025-12-23,claude,"Page: 'by 23 December 2025 via info@fdfarnhem.nl'"
+https://d-iep.org/artsciencefellowships,call,Emergence,2026-06-30,claude,"Page: 'Submission deadline: 30th June 2026' and 'CALL CLOSED'"
+https://kunstpuntgroningen.nl/en/for-artists/open-calls,call,Zeeuwse Lichting,2026-12-04,claude,"Overview page with ~8 calls; scored on one of them ('Deadline: December 4, 2026')"
+https://fdfarnhem.nl/nieuws/ontwerpers-bekend-open-call-fdfa-voor-state-fashion-biennale-2026,none,,,claude,Announces the 5 selected designers: nothing to apply for
+https://www.artez.nl/en/news/who-will-win-the-art-award-arnhem-2026-meet-the-three-nominees,none,,,claude,Nominees announced: nothing to apply for
+https://www.artez.nl/en/news/artez-verbindt-kunstonderwijs-en-stad-in-tweede-editie-arnhems-stadsatelier,none,,,claude,"News about selected artists. Trap: 'Open call for audition' headline in the More news sidebar"
+https://www.artez.nl/en/news/graduated-from-bear-fine-art-soon-to-be-on-view-at-museum-arnhem,none,,,claude,"Exhibition news. Same sidebar trap"

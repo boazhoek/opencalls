@@ -1,0 +1,916 @@
+"""Admin server: the review queue, sources, runs, and the public site.
+
+Start with:  python3 run.py admin       then open http://127.0.0.1:8000/admin
+
+It listens on 127.0.0.1 only, so only this computer can open it. Set the
+environment variable ADMIN_PASSWORD to also ask for a password.
+"""
+from __future__ import annotations
+
+import os
+import secrets
+import threading
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from pydantic import BaseModel
+
+from pipeline import checks, config, db, export, runner, sync
+
+ROOT = Path(__file__).resolve().parents[1]
+SETTINGS = {"db_path": str(config.DATA_DIR / "opencalls.sqlite"),
+            "sources_csv": str(config.DATA_DIR / "sources.csv"),
+            "delay": config.DELAY_SECONDS, "data_dir": None, "site_dir": None}
+
+app = FastAPI(title="Open Calls admin", docs_url=None, redoc_url=None)
+basic = HTTPBasic(auto_error=False)
+
+# Every change must carry this header. A web page shown in the review panel
+# (or any other site open in your browser) cannot add it, so it cannot change
+# anything in the admin. The admin page itself always sends it.
+ADMIN_HEADER = "X-Admin-Request"
+
+
+@app.middleware("http")
+async def only_the_admin_page_may_change_things(request: Request, call_next):
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path.startswith("/api/") \
+            and request.headers.get(ADMIN_HEADER) != "1":
+        return JSONResponse({"error": "Changes are only accepted from the admin page"}, status_code=403)
+    return await call_next(request)
+
+
+def configure(db_path: str | None = None, sources_csv: str | None = None,
+              delay: float | None = None, data_dir: str | None = None,
+              site_dir: str | None = None):
+    SETTINGS["data_dir"] = data_dir
+    SETTINGS["site_dir"] = site_dir
+    if delay is not None:
+        SETTINGS["delay"] = delay
+    if db_path:
+        SETTINGS["db_path"] = db_path
+    if sources_csv is not None:
+        SETTINGS["sources_csv"] = sources_csv
+    con = db.connect(SETTINGS["db_path"])
+    runner.sync_sources(con, SETTINGS["sources_csv"])
+    con.close()
+
+
+# While the data is being synced with GitHub, the database file is swapped
+# for the newest one. The gate makes sure nobody has it open at that moment.
+_gate = threading.Condition()
+GATE = {"open_connections": 0, "syncing": False}
+
+
+def con():
+    with _gate:
+        if GATE["syncing"]:
+            raise HTTPException(409, "Syncing with GitHub, try again in a moment")
+        GATE["open_connections"] += 1
+    c = db.connect(SETTINGS["db_path"])
+    try:
+        yield c
+    finally:
+        c.close()
+        with _gate:
+            GATE["open_connections"] -= 1
+            _gate.notify_all()
+
+
+def auth(creds: HTTPBasicCredentials | None = Depends(basic)):
+    password = os.environ.get("ADMIN_PASSWORD")
+    if not password:
+        return
+    if not creds or not secrets.compare_digest(creds.password, password):
+        raise HTTPException(401, "Password needed", headers={"WWW-Authenticate": "Basic"})
+
+
+# ---------------------------------------------------------------- pages
+
+@app.get("/", include_in_schema=False)
+def public_site():
+    return FileResponse(ROOT / "frontend" / "index.html")
+
+
+@app.get("/calls.json", include_in_schema=False)
+def public_calls(c=Depends(con)):
+    """What the public site shows: approved calls only, always current."""
+    path = ROOT / "frontend" / ".calls.live.json"
+    export.export_json(c, str(path))
+    return FileResponse(path, media_type="application/json")
+
+
+@app.get("/feed.xml", include_in_schema=False)
+def public_feed(c=Depends(con)):
+    public_calls(c)                                  # writes feed.xml beside it
+    return FileResponse(ROOT / "frontend" / "feed.xml", media_type="application/rss+xml")
+
+
+@app.get("/deadlines.ics", include_in_schema=False)
+def public_calendar(c=Depends(con)):
+    public_calls(c)
+    return FileResponse(ROOT / "frontend" / "deadlines.ics", media_type="text/calendar")
+
+
+@app.get("/admin", include_in_schema=False, dependencies=[Depends(auth)])
+def admin_page():
+    return FileResponse(ROOT / "admin" / "admin.html")
+
+
+# ---------------------------------------------------------------- summary
+
+@app.get("/api/summary", dependencies=[Depends(auth)])
+def summary(c=Depends(con)):
+    reviews = {r["review"]: r["n"] for r in
+               c.execute("SELECT review, count(*) n FROM calls GROUP BY review")}
+    health = runner.source_health(c)
+    return {
+        "new": reviews.get("New", 0), "approved": reviews.get("Approved", 0),
+        "rejected": reviews.get("Rejected", 0),
+        "sources": len(health),
+        "sources_broken": sum(h["health"] == "broken" for h in health.values()),
+        "sources_warning": sum(h["health"] == "warning" for h in health.values()),
+        "running": RUN["running"],
+        "last_run": c.execute("SELECT max(finished) FROM runs").fetchone()[0],
+        "model": config.OLLAMA_MODEL, "engine": config.EXTRACT_ENGINE,
+        "items_auto": c.execute("SELECT count(*) FROM items WHERE review='Auto'").fetchone()[0],
+        "cost": costs(c),
+    }
+
+
+def costs(c) -> dict:
+    """What the AI cost: today, the last 7 days, and all runs (US dollars)."""
+    q = "SELECT coalesce(sum(cost_usd),0), coalesce(sum(tokens_in),0), coalesce(sum(tokens_out),0) FROM runs"
+    out = {}
+    for name, where in (("today", " WHERE started >= date('now')"),
+                        ("week", " WHERE started >= date('now','-7 day')"), ("all", "")):
+        usd, tin, tout = c.execute(q + where).fetchone()
+        out[name] = {"usd": round(usd, 4), "tokens_in": tin, "tokens_out": tout}
+    return out
+
+
+# ---------------------------------------------------------------- calls
+
+LIST_COLS = ("c.key, c.title, c.organizer, c.type, c.deadline, c.deadline_text, c.status, "
+             "c.review, c.found_via, c.confidence, c.notes, c.first_seen, c.updated, c.link, "
+             "c.series, c.reject_reason, p.source")
+EDITABLE = {"title", "organizer", "type", "deadline", "deadline_text", "who_can_apply",
+            "pays_artist", "entry_fee", "place", "link", "notes",
+            "applicant", "years_min", "years_max", "max_age", "students_ok", "residence",
+            "fields", "offers", "timing"}
+NUMBERS = {"years_min", "years_max", "max_age"}
+REASONS = ["event or workshop", "old edition", "not for artists", "duplicate", "other"]
+
+
+@app.get("/api/calls", dependencies=[Depends(auth)])
+def list_calls(review: str = "New", q: str = "", c=Depends(con)):
+    sql, args = f"SELECT {LIST_COLS} FROM calls c LEFT JOIN pages p ON p.url=c.link WHERE 1=1", []
+    if review != "All":
+        sql += " AND c.review=?"
+        args.append(review)
+    if q:
+        sql += " AND (c.title LIKE ? OR c.organizer LIKE ? OR c.found_via LIKE ? OR p.source LIKE ?)"
+        args += [f"%{q}%"] * 4
+    # open calls first (soonest deadline on top), then no date, then closed
+    sql += (" ORDER BY CASE c.status WHEN 'Open' THEN 0 WHEN 'Check' THEN 1 ELSE 2 END,"
+            " CASE c.status WHEN 'Closed' THEN '' ELSE c.deadline END, c.deadline DESC, c.title")
+    from pipeline import dupes
+    dup = dupes.candidates(c)
+    return [dict(r, dup=len(dup.get(r["key"], []))) for r in c.execute(sql, args)]
+
+
+@app.get("/api/calls/{key}", dependencies=[Depends(auth)])
+def get_call(key: str, c=Depends(con)):
+    row = c.execute("SELECT * FROM calls WHERE key=?", (key,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "This call is no longer in the database")
+    page = c.execute("SELECT page_text, last_checked, source FROM pages WHERE url=?",
+                     (row["link"],)).fetchone()
+    from pipeline import dupes
+    dup_keys = dupes.candidates(c, key).get(key, [])
+    duplicates = [dict(r) for r in c.execute(
+        f"SELECT key, title, organizer, deadline, review, found_via, link FROM calls WHERE key IN "
+        f"({','.join('?' * len(dup_keys))})", dup_keys)] if dup_keys else []
+    rounds = [dict(r) for r in c.execute(
+        "SELECT key, title, deadline, status, review FROM calls WHERE series=? AND key!=? "
+        "AND coalesce(series,'')!='' ORDER BY deadline DESC", (row["series"], key))]
+    return {**dict(row),
+            "page_text": (page["page_text"] if page else None) or "",
+            "page_checked": page["last_checked"] if page else None,
+            "source": page["source"] if page else None,
+            "rounds": rounds, "reasons": REASONS, "duplicates": duplicates}
+
+
+class CallEdit(BaseModel):
+    review: str | None = None
+    reason: str | None = None
+    fields: dict[str, str | int | bool | None] = {}
+
+
+@app.patch("/api/calls/{key}", dependencies=[Depends(auth)])
+def edit_call(key: str, edit: CallEdit, c=Depends(con)):
+    row = c.execute("SELECT * FROM calls WHERE key=?", (key,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "This call is no longer in the database")
+    sets = {}
+    for k, v in edit.fields.items():
+        if k not in EDITABLE:
+            raise HTTPException(400, f"'{k}' cannot be edited")
+        if k in NUMBERS or k == "students_ok":
+            if v in (None, ""):
+                v = None
+            else:
+                try:
+                    v = int(v)
+                except (TypeError, ValueError):
+                    raise HTTPException(400, f"{k.replace('_', ' ')} must be a number")
+            if v != row[k]:
+                sets[k] = v
+            continue
+        v = ("" if v is None else str(v)).strip()
+        if k == "deadline" and v and not checks.safe_date(v):
+            raise HTTPException(400, "Deadline must be a date like 2027-07-01, or empty")
+        if k == "title" and len(v) < 4:
+            raise HTTPException(400, "A title needs at least 4 characters")
+        if v != (row[k] or ""):
+            sets[k] = v
+    if "deadline" in sets:
+        sets["status"] = db.status_for(sets["deadline"])
+    if edit.review is not None:
+        if edit.review not in ("New", "Approved", "Rejected"):
+            raise HTTPException(400, "Review must be New, Approved or Rejected")
+        sets["review"] = edit.review
+        sets["reject_reason"] = (edit.reason or "other") if edit.review == "Rejected" else None
+    if sets:
+        sets["updated"] = db.now()
+        c.execute(f"UPDATE calls SET {','.join(f'{k}=?' for k in sets)} WHERE key=?",
+                  [*sets.values(), key])
+        c.commit()
+    return get_call(key, c)
+
+
+# ---------------------------------------------------------------- adding by hand
+
+HAND = "Added by hand"      # the 'source' of pages you added yourself
+
+
+class AddReadIn(BaseModel):
+    url: str = ""
+    text: str = ""          # pasted text (a newsletter, a post), instead of opening the link
+
+
+@app.post("/api/add/read", dependencies=[Depends(auth)])
+def add_read(a: AddReadIn):
+    """Open a page you found (or take pasted text) and let the AI suggest what
+    is on it. Nothing is saved yet: you check the suggestion first."""
+    from pipeline import ai, clean, checks
+    from pipeline.fetch import Fetcher
+    global _fetcher
+    url, text, title = a.url.strip(), a.text.strip(), ""
+    if url and not url.startswith(("http://", "https://")):
+        raise HTTPException(400, "The link must start with http:// or https://")
+    if not url and not text:
+        raise HTTPException(400, "Give a link, or paste the text")
+    if not text:
+        _fetcher = _fetcher or Fetcher(delay=1.0)
+        try:
+            res = _fetcher.get(url)
+        except PermissionError:
+            raise HTTPException(403, "This site asks programs not to read its pages. "
+                                     "Paste the text instead, or fill in the form yourself.")
+        except Exception as e:
+            raise HTTPException(502, f"The page could not be opened ({type(e).__name__}). "
+                                     "Paste the text instead, or fill in the form yourself.")
+        title, text = clean.to_text(res.body, res.content_type, res.url)
+        url = res.url
+    found, message = [], ""
+    try:
+        items = ai.read_page(url or "pasted text", title, text)
+        ai.take_usage()
+    except ai.AIError as e:
+        items, message = [], f"The AI could not read it ({e}). Fill in the form yourself."
+    for it in items:
+        if it.get("kind") == "opportunity":
+            row = checks.check(it, {"name": HAND, "place": ""}, url, page_text=text, trust=True)
+        else:
+            row = checks.check_item(it, {"name": HAND, "place": ""}, url, page_text=text) or \
+                {k: it.get(k) or "" for k in ("title", "organizer", "venue", "place", "starts",
+                                               "ends", "time_text", "summary", "evidence")}
+        if row:
+            found.append({**row, "kind": it.get("kind") or "opportunity"})
+    found.sort(key=lambda r: r["kind"] != "opportunity")
+    if not found and not message:
+        message = "The AI found nothing it was sure of. Fill in the form yourself."
+    return {"url": url, "title": title, "text": text[:60000], "found": found, "message": message}
+
+
+class AddIn(BaseModel):
+    kind: str = "opportunity"
+    fields: dict
+    review: str = "Approved"     # or New, to look at it later in Review
+    watch: bool = False          # also watch this page for new rounds
+    text: str = ""               # the page text, kept for the review panel
+
+
+@app.post("/api/add", dependencies=[Depends(auth)])
+def add_by_hand(a: AddIn, c=Depends(con)):
+    from pipeline import checks
+    f = {k: (v.strip() if isinstance(v, str) else v) for k, v in a.fields.items()}
+    title, link = f.get("title") or "", f.get("link") or ""
+    if len(title) < 4:
+        raise HTTPException(400, "Give it a title")
+    if link and not link.startswith(("http://", "https://")):
+        raise HTTPException(400, "The link must start with http:// or https://")
+    if a.review not in ("Approved", "New"):
+        raise HTTPException(400, "Review must be Approved or New")
+    if a.kind == "opportunity":
+        if not f.get("organizer"):
+            raise HTTPException(400, "Give the organiser")
+        row = checks.check(f, {"name": HAND, "place": ""}, link, page_text=a.text or None, trust=True)
+        if row is None:
+            raise HTTPException(400, "Give it a title")
+        if f.get("timing") in ("deadline", "rolling", "recurring"):
+            row["timing"] = f["timing"]
+        for k in ("fields", "offers"):
+            if isinstance(f.get(k), str):
+                row[k] = f[k]
+        row["found_via"] = checks.domain(link) if link else "added by hand"
+        row["notes"] = " · ".join(filter(None, ["added by you", f.get("notes") or "", row["notes"]]))
+        row["confidence"] = None
+        old = c.execute("SELECT key, review FROM calls WHERE key=?", (row["key"],)).fetchone()
+        if old is not None and old["review"] != "Rejected":
+            raise HTTPException(409, f"This call is already in the database ({old['review'].lower()}).")
+        if old is not None:
+            c.execute("DELETE FROM calls WHERE key=?", (row["key"],))   # you rejected it before; now you add it
+        db.save_call(c, row)
+        c.execute("UPDATE calls SET review=?, updated=? WHERE key=?", (a.review, db.now(), row["key"]))
+        key = row["key"]
+    elif a.kind in ITEM_KINDS:
+        key = a.kind + ": " + checks.dedupe_key(title, f.get("organizer") or "")
+        if c.execute("SELECT 1 FROM items WHERE key=?", (key,)).fetchone():
+            raise HTTPException(409, "This is already in the database.")
+        item = {k: f.get(k) or "" for k in ("title", "organizer", "venue", "place", "starts", "ends",
+                                            "time_text", "summary", "evidence")}
+        item.update(key=key, kind=a.kind, link=link, found_via=checks.domain(link) if link else "added by hand",
+                    notes="added by you")
+        db.save_item(c, item)
+        c.execute("UPDATE items SET review='Approved' WHERE key=?", (key,))
+    else:
+        raise HTTPException(400, f"Kind must be opportunity or one of: {', '.join(ITEM_KINDS)}")
+    if link and a.text and db.page(c, link) is None:
+        # keep the text, so the review panel can show what the page said
+        db.save_page(c, link, source=HAND, title_hint=title, relevant=0,
+                     page_text=a.text[:60000], last_checked=db.now())
+    watched = None
+    if a.watch and link:
+        have = c.execute("SELECT name FROM sources WHERE url=?", (link,)).fetchone()
+        if have:
+            watched = have["name"]
+        else:
+            base = (f.get("organizer") or checks.domain(link)) + ": " + title
+            name, n = base[:80], 2
+            while c.execute("SELECT 1 FROM sources WHERE name=?", (name,)).fetchone():
+                name, n = f"{base[:76]} ({n})", n + 1
+            c.execute("INSERT INTO sources (name,url,place,active,js,notes,managed,added,kind) "
+                      "VALUES (?,?,?,1,0,?,'admin',?,'page')",
+                      (name, link, f.get("place") or "", "added by hand: watched for new rounds", db.now()))
+            watched = name
+        if db.page(c, link) is not None:
+            c.execute("UPDATE pages SET source=? WHERE url=? AND source=?", (watched, link, HAND))
+    c.commit()
+    _hosts["at"] = 0.0                       # the page panel may show this site now
+    return {"key": key, "kind": a.kind, "watching": watched}
+
+
+class MergeIn(BaseModel):
+    into: str
+
+
+@app.post("/api/calls/{key}/merge", dependencies=[Depends(auth)])
+def merge_call(key: str, m: MergeIn, c=Depends(con)):
+    """Two entries for the same call: keep `into`, this one becomes a duplicate."""
+    from pipeline import dupes
+    try:
+        dupes.merge(c, key, m.into, db.now())
+    except KeyError:
+        raise HTTPException(404, "Both calls must still be in the database")
+    c.commit()
+    return dict(c.execute("SELECT * FROM calls WHERE key=?", (m.into,)).fetchone())
+
+
+class BulkIn(BaseModel):
+    review: str
+    reason: str | None = None
+    link: str | None = None        # every new call from this page
+    source: str | None = None      # every new call from this source
+
+
+@app.post("/api/calls/bulk", dependencies=[Depends(auth)])
+def bulk_review(b: BulkIn, c=Depends(con)):
+    """Decide on many calls at once: only calls still waiting (New) change."""
+    if b.review not in ("Approved", "Rejected"):
+        raise HTTPException(400, "Review must be Approved or Rejected")
+    if bool(b.link) == bool(b.source):
+        raise HTTPException(400, "Give either a page (link) or a source")
+    where = ("link=?", b.link) if b.link else \
+        ("link IN (SELECT url FROM pages WHERE source=?)", b.source)
+    reason = (b.reason or "other") if b.review == "Rejected" else None
+    n = c.execute(f"UPDATE calls SET review=?, reject_reason=?, updated=? "
+                  f"WHERE review='New' AND {where[0]}",
+                  (b.review, reason, db.now(), where[1])).rowcount
+    c.commit()
+    return {"changed": n}
+
+
+# ---------------------------------------------------------------- moving between categories
+# The old row stays, hidden (Rejected, "moved to ..."), so the next run does not
+# add it back in its old place; a new row is made in the right place.
+
+ITEM_KINDS = ["exhibition", "event", "paid_work", "studio_space", "news", "result"]
+
+
+class MoveIn(BaseModel):
+    kind: str          # "opportunity" or one of ITEM_KINDS
+
+
+@app.post("/api/calls/{key}/move", dependencies=[Depends(auth)])
+def move_call(key: str, m: MoveIn, c=Depends(con)):
+    """A call that is really an exhibition, event, job ...: becomes an item."""
+    from pipeline.checks import dedupe_key
+    row = c.execute("SELECT * FROM calls WHERE key=?", (key,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "This call is no longer in the database")
+    if m.kind not in ITEM_KINDS:
+        raise HTTPException(400, f"Move to one of: {', '.join(ITEM_KINDS)}")
+    new_key = m.kind + ": " + dedupe_key(row["title"], row["organizer"])
+    item = {"key": new_key, "kind": m.kind, "title": row["title"], "organizer": row["organizer"],
+            "place": row["place"], "link": row["link"], "found_via": row["found_via"],
+            "evidence": row["evidence"], "time_text": row["deadline_text"] or "",
+            "starts": row["deadline"] if m.kind in ("event", "exhibition") else "",
+            "ends": row["deadline"] if m.kind == "event" else "",
+            "review": "Approved", "notes": "moved here from the calls by you"}
+    if c.execute("SELECT 1 FROM items WHERE key=?", (new_key,)).fetchone():
+        c.execute("UPDATE items SET review='Approved', updated=? WHERE key=?", (db.now(), new_key))
+    else:
+        db.save_item(c, item)
+        c.execute("UPDATE items SET review='Approved' WHERE key=?", (new_key,))
+    c.execute("UPDATE calls SET review='Rejected', reject_reason=?, updated=? WHERE key=?",
+              (f"moved to {m.kind.replace('_', ' ')}", db.now(), key))
+    c.commit()
+    return {"moved_to": m.kind, "key": new_key}
+
+
+@app.post("/api/items/{key}/move", dependencies=[Depends(auth)])
+def move_item(key: str, m: MoveIn, c=Depends(con)):
+    """An item that is really an open call goes to the review queue; an item of
+    the wrong kind gets the right kind."""
+    from pipeline.checks import dedupe_key, series_key
+    row = c.execute("SELECT * FROM items WHERE key=?", (key,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "This item is no longer in the database")
+    if m.kind != "opportunity" and m.kind not in ITEM_KINDS:
+        raise HTTPException(400, "Unknown kind")
+    if m.kind == row["kind"]:
+        return {"moved_to": m.kind, "key": key}
+    if m.kind == "opportunity":
+        new_key = dedupe_key(row["title"], row["organizer"])
+        old = c.execute("SELECT review FROM calls WHERE key=?", (new_key,)).fetchone()
+        if old:
+            c.execute("UPDATE calls SET review='New', reject_reason=NULL, updated=? WHERE key=?",
+                      (db.now(), new_key))
+        else:
+            db.save_call(c, {"key": new_key, "title": row["title"], "organizer": row["organizer"],
+                             "type": "open call", "deadline": "", "deadline_text": row["time_text"] or "",
+                             "place": row["place"], "link": row["link"], "found_via": row["found_via"],
+                             "evidence": row["evidence"], "status": "Check", "confidence": 1.0,
+                             "notes": f"moved here from {row['kind'].replace('_', ' ')} by you: fill in the deadline",
+                             "series": series_key(row["title"], row["organizer"])})
+    else:
+        new_key = m.kind + ": " + key.split(": ", 1)[-1]
+        if not c.execute("SELECT 1 FROM items WHERE key=?", (new_key,)).fetchone():
+            item = {k: row[k] for k in row.keys() if k not in ("first_seen", "updated")}
+            item.update(key=new_key, kind=m.kind, review="Approved",
+                        notes=f"moved here from {row['kind'].replace('_', ' ')} by you")
+            db.save_item(c, item)
+        c.execute("UPDATE items SET review='Approved', updated=? WHERE key=?", (db.now(), new_key))
+    c.execute("UPDATE items SET review='Rejected', notes=?, updated=? WHERE key=?",
+              (f"moved to {m.kind.replace('_', ' ')}", db.now(), key))
+    c.commit()
+    return {"moved_to": m.kind, "key": new_key}
+
+
+# ---------------------------------------------------------------- items (things to visit, work, studios)
+
+@app.get("/api/items", dependencies=[Depends(auth)])
+def list_items(kind: str = "", review: str = "", q: str = "", c=Depends(con)):
+    sql, args = ("SELECT i.*, p.source FROM items i LEFT JOIN pages p ON p.url=i.link "
+                 "WHERE 1=1"), []
+    if kind:
+        sql += " AND i.kind=?"; args.append(kind)
+    if review:
+        sql += " AND i.review=?"; args.append(review)
+    if q:
+        sql += " AND (i.title LIKE ? OR i.organizer LIKE ? OR i.venue LIKE ? OR i.place LIKE ?)"
+        args += [f"%{q}%"] * 4
+    sql += " ORDER BY coalesce(nullif(i.starts,''), nullif(i.ends,''), '9999'), i.title LIMIT 500"
+    rows = [dict(r) for r in c.execute(sql, args)]
+    counts = {r["kind"]: r["n"] for r in c.execute(
+        "SELECT kind, count(*) n FROM items WHERE review!='Rejected' GROUP BY kind")}
+    return {"items": rows, "counts": counts}
+
+
+class ItemEdit(BaseModel):
+    review: str
+
+
+@app.patch("/api/items/{key}", dependencies=[Depends(auth)])
+def edit_item(key: str, e: ItemEdit, c=Depends(con)):
+    if e.review not in ("Auto", "Approved", "Rejected"):
+        raise HTTPException(400, "Review must be Auto, Approved or Rejected")
+    n = c.execute("UPDATE items SET review=?, updated=? WHERE key=?",
+                  (e.review, db.now(), key)).rowcount
+    c.commit()
+    if not n:
+        raise HTTPException(404, "This item is no longer in the database")
+    return dict(c.execute("SELECT * FROM items WHERE key=?", (key,)).fetchone())
+
+
+# ---------------------------------------------------------------- the page itself, in the review panel
+
+_page_cache: dict[str, tuple[float, object]] = {}
+_fetcher = None
+_hosts = {"at": 0.0, "hosts": set()}
+
+
+def _known_hosts(c) -> set[str]:
+    """Sites the program reads: pages on them may be browsed in the panel."""
+    import time
+    import urllib.parse
+    if time.time() - _hosts["at"] > 300:
+        hosts = set()
+        for (u,) in c.execute("SELECT url FROM sources UNION SELECT url FROM pages "
+                              "UNION SELECT link FROM calls UNION SELECT link FROM items"):
+            h = urllib.parse.urlsplit(u or "").netloc.lower()
+            if h:
+                hosts.add(h.removeprefix("www."))
+        _hosts.update(at=time.time(), hosts=hosts)
+    return _hosts["hosts"]
+
+
+def _rewrite_links(html: str, page_url: str, hosts: set[str], admin: str = "") -> str:
+    """Links to the same sites open in the panel (through /api/page); links
+    elsewhere open in a new tab."""
+    import html as h
+    import re
+    import urllib.parse
+
+    def fix(m):
+        before, quote, href = m.group(1), m.group(2), h.unescape(m.group(3)).strip()
+        if not href or href.lower().startswith(("mailto:", "tel:", "javascript:", "data:")):
+            return m.group(0)
+        absolute = urllib.parse.urljoin(page_url, href)
+        parts = urllib.parse.urlsplit(absolute)
+        if parts.scheme not in ("http", "https"):
+            return m.group(0)
+        if parts.netloc.lower().removeprefix("www.") in hosts:
+            # the admin's full address: the page's own <base> would send a
+            # plain /api/page link to the outside site
+            target = admin.rstrip("/") + "/api/page?" + urllib.parse.urlencode({"url": absolute.split("#")[0]})
+            if parts.fragment:
+                target += "#" + parts.fragment
+            return f'{before}{quote}{h.escape(target)}{quote} target="_self"'
+        return f'{before}{quote}{h.escape(absolute)}{quote} target="_blank" rel="noopener"'
+    return re.sub(r"(<a\b[^>]*?\bhref\s*=\s*)([\"'])(.*?)\2", fix, html, flags=re.I | re.S)
+# Shown inside the admin: no scripts, no access to the admin, links open in a new tab.
+FRAME_CSP = "sandbox allow-popups allow-popups-to-escape-sandbox"
+
+
+def _note(text: str, url: str = "") -> HTMLResponse:
+    link = f'<p><a href="{url}" target="_blank" rel="noopener">Open it in a new tab</a></p>' if url else ""
+    return HTMLResponse(f"<!DOCTYPE html><meta charset=utf-8><body style='font:14px/1.5 system-ui;"
+                        f"color:#6f6f73;padding:24px'><p>{text}</p>{link}</body>",
+                        headers={"Content-Security-Policy": FRAME_CSP})
+
+
+def _mark(html: str, quote: str) -> str:
+    """Wrap the first place the quote appears in the page in <mark id=oc-mark>."""
+    import html as h
+    import re
+    quote = re.sub(r"\s+", " ", quote or "").strip().strip('"')
+    for q in (quote, h.escape(quote, quote=False), quote[:60], h.escape(quote[:60], quote=False)):
+        if len(q) < 12:
+            continue
+        # spaces in the page may be newlines or several spaces
+        pat = re.compile(r"\s+".join(re.escape(w) for w in q.split(" ")), re.I)
+        m = pat.search(html)
+        if m:
+            return html[:m.start()] + '<mark id="oc-mark">' + m.group(0) + "</mark>" + html[m.end():]
+    return html
+
+
+@app.get("/api/page", include_in_schema=False, dependencies=[Depends(auth)])
+def show_page(request: Request, url: str, mark: str = "", c=Depends(con)):
+    """The original page, fetched once (politely, robots.txt respected) and
+    shown inside the review panel. Only addresses already in the database."""
+    import time
+    global _fetcher
+    if not url.startswith(("http://", "https://")):
+        raise HTTPException(400, "Not a web address")
+    import urllib.parse
+    hosts = _known_hosts(c)
+    if urllib.parse.urlsplit(url).netloc.lower().removeprefix("www.") not in hosts:
+        _hosts["at"] = 0.0                    # maybe a source was just added: look again
+        hosts = _known_hosts(c)
+        if urllib.parse.urlsplit(url).netloc.lower().removeprefix("www.") not in hosts:
+            raise HTTPException(404, "Only pages on the sites the program reads can be shown here")
+    hit = _page_cache.get(url)
+    if hit and time.time() - hit[0] < 900:
+        res = hit[1]
+    else:
+        from pipeline.fetch import Fetcher
+        _fetcher = _fetcher or Fetcher(delay=1.0)
+        try:
+            res = _fetcher.get(url)
+        except PermissionError:
+            return _note("This site asks programs not to open its pages, so it is not shown here.", url)
+        except Exception as e:                     # offline, timeout, 404 ...
+            return _note(f"The page could not be loaded ({type(e).__name__}).", url)
+        _page_cache[url] = (time.time(), res)
+    ctype = (res.content_type or "").lower()
+    if "pdf" in ctype or url.lower().endswith(".pdf"):
+        return Response(res.body, media_type="application/pdf")
+    if "html" not in ctype and ctype:
+        return _note("This is not a web page that can be shown here.", url)
+    import re
+    charset = re.search(r"charset=([\w-]+)", ctype)
+    html = res.body.decode(charset.group(1) if charset else "utf-8", "replace")
+    html = re.sub(r"<script\b.*?</script>", "", html, flags=re.S | re.I)
+    html = _rewrite_links(html, res.url, hosts, str(request.base_url))
+    base = (f'<base href="{res.url}">'
+            '<style>#oc-mark{background:#fff1a8;outline:2px solid #e5b45a;scroll-margin:40vh}</style>')
+    html = re.sub(r"<head[^>]*>", lambda m: m.group(0) + base, html, count=1, flags=re.I) \
+        if re.search(r"<head[^>]*>", html, re.I) else base + html
+    return HTMLResponse(_mark(html, mark), headers={"Content-Security-Policy": FRAME_CSP,
+                                                    "Referrer-Policy": "no-referrer"})
+
+
+# ---------------------------------------------------------------- sources
+
+@app.get("/api/sources", dependencies=[Depends(auth)])
+def list_sources(c=Depends(con)):
+    from pipeline import coverage
+    missed = coverage.missed(c)
+    return [dict(s, missed=len(missed.get(s["name"], []))) for s in runner.source_health(c).values()]
+
+
+@app.get("/api/sources/{name}/coverage", dependencies=[Depends(auth)])
+def source_coverage(name: str, q: str = "", c=Depends(con)):
+    """What the program sees of a site: numbers, missed calls, and the pages
+    it decided not to read, so you can point it at one."""
+    from pipeline import coverage
+    if not c.execute("SELECT 1 FROM sources WHERE name=?", (name,)).fetchone():
+        raise HTTPException(404, f"No source called {name}")
+    sql = ("SELECT url, title_hint, via, lastmod, swept, pinned FROM pages WHERE source=? AND relevant=0 "
+           "AND pinned IS NULL")
+    args = [name]
+    if q:
+        sql += " AND (url LIKE ? OR title_hint LIKE ?)"
+        args += [f"%{q}%"] * 2
+    no = [dict(r) for r in c.execute(sql + " ORDER BY coalesce(lastmod,first_seen) DESC LIMIT 150", args)]
+    pinned = [dict(r) for r in c.execute(
+        "SELECT url, title_hint, pinned FROM pages WHERE source=? AND pinned IS NOT NULL ORDER BY pinned_at DESC",
+        (name,))]
+    return {**coverage.report(c, name), "no_pages": no, "pinned_pages": pinned}
+
+
+class PinIn(BaseModel):
+    url: str
+    read: bool | None = None      # True: always read it, False: never, None: let the program decide
+
+
+@app.post("/api/pages/pin", dependencies=[Depends(auth)])
+def pin_page(p: PinIn, c=Depends(con)):
+    if db.page(c, p.url) is None:
+        raise HTTPException(404, "The program does not know that page")
+    if p.read is None:
+        c.execute("UPDATE pages SET pinned=NULL, pinned_at=? WHERE url=?", (db.now(), p.url))
+    elif p.read:
+        # read on the next run, from scratch
+        c.execute("UPDATE pages SET pinned=1, pinned_at=?, relevant=1, content_hash=NULL, etag=NULL, "
+                  "last_modified=NULL WHERE url=?", (db.now(), p.url))
+    else:
+        c.execute("UPDATE pages SET pinned=0, pinned_at=?, relevant=0 WHERE url=?", (db.now(), p.url))
+    c.commit()
+    return dict(db.page(c, p.url))
+
+
+class SourceIn(BaseModel):
+    name: str
+    url: str
+    place: str = ""
+    js: bool = False
+    notes: str = ""
+
+
+@app.post("/api/sources", dependencies=[Depends(auth)])
+def add_source(s: SourceIn, c=Depends(con)):
+    name, url = s.name.strip(), s.url.strip()
+    if not name:
+        raise HTTPException(400, "Give the source a name")
+    if not url.startswith(("http://", "https://")):
+        raise HTTPException(400, "The address must start with http:// or https://")
+    if c.execute("SELECT 1 FROM sources WHERE name=?", (name,)).fetchone():
+        raise HTTPException(409, f"There is already a source called {name}")
+    c.execute("INSERT INTO sources (name,url,place,active,js,notes,managed,added) "
+              "VALUES (?,?,?,?,?,?,'admin',?)",
+              (name, url, s.place.strip(), 1, int(s.js), s.notes.strip(), db.now()))
+    c.commit()
+    return runner.source_health(c)[name]
+
+
+class SourceEdit(BaseModel):
+    url: str | None = None
+    place: str | None = None
+    active: bool | None = None
+    js: bool | None = None
+    notes: str | None = None
+
+
+@app.patch("/api/sources/{name}", dependencies=[Depends(auth)])
+def edit_source(name: str, e: SourceEdit, c=Depends(con)):
+    if not c.execute("SELECT 1 FROM sources WHERE name=?", (name,)).fetchone():
+        raise HTTPException(404, f"No source called {name}")
+    sets = {k: (int(v) if isinstance(v, bool) else v.strip())
+            for k, v in e.model_dump().items() if v is not None}
+    if "url" in sets and not sets["url"].startswith(("http://", "https://")):
+        raise HTTPException(400, "The address must start with http:// or https://")
+    if sets:
+        sets["managed"] = "admin"          # sources.csv no longer overrides it
+        c.execute(f"UPDATE sources SET {','.join(f'{k}=?' for k in sets)} WHERE name=?",
+                  [*sets.values(), name])
+        c.commit()
+    return runner.source_health(c)[name]
+
+
+class SourcesBulk(BaseModel):
+    names: list[str]
+    active: bool
+
+
+@app.post("/api/sources/bulk", dependencies=[Depends(auth)])
+def bulk_sources(b: SourcesBulk, c=Depends(con)):
+    """Switch a group of sources on or off at once (e.g. a whole province)."""
+    n = 0
+    for name in b.names:
+        n += c.execute("UPDATE sources SET active=?, managed='admin' WHERE name=? AND active!=?",
+                       (int(b.active), name, int(b.active))).rowcount
+    c.commit()
+    return {"changed": n}
+
+
+# ---------------------------------------------------------------- runs
+
+RUN = {"running": False, "lines": [], "started": None, "finished": None,
+       "result": None, "only": None}
+_run_lock = threading.Lock()
+
+
+def _log(line: str):
+    stamp = datetime.now().strftime("%H:%M:%S")
+    RUN["lines"].append(f"{stamp}  {line}")
+    del RUN["lines"][:-500]
+
+
+def _do_run(only: str | None):
+    try:
+        res = runner.run_all(SETTINGS["db_path"], SETTINGS["sources_csv"], only=only,
+                             delay=SETTINGS["delay"], log=_log)
+        new = sum(r["new"] for r in res)
+        upd = sum(r["updated"] for r in res)
+        RUN["result"] = f"Done: {new} new calls and {upd} updated, from {len(res)} sources"
+    except runner.OllamaDown as e:
+        RUN["result"] = str(e)
+    except Exception as e:
+        RUN["result"] = f"Stopped: {type(e).__name__}: {e}"
+    finally:
+        _log(RUN["result"])
+        RUN["running"] = False
+        RUN["finished"] = db.now()
+
+
+class RunIn(BaseModel):
+    source: str | None = None
+
+
+@app.post("/api/run", dependencies=[Depends(auth)])
+def start_run(r: RunIn):
+    with _run_lock:
+        if RUN["running"]:
+            raise HTTPException(409, "A run is already going")
+        if GATE["syncing"]:
+            raise HTTPException(409, "Syncing with GitHub, try again in a moment")
+        RUN.update(running=True, lines=[], started=db.now(), finished=None,
+                   result=None, only=r.source)
+    _log(f"Run started ({r.source or 'all active sources'}), model {config.OLLAMA_MODEL}")
+    threading.Thread(target=_do_run, args=(r.source,), daemon=True).start()
+    return run_status()
+
+
+@app.get("/api/run", dependencies=[Depends(auth)])
+def run_status():
+    return {k: RUN[k] for k in ("running", "started", "finished", "result", "only")} | \
+        {"lines": RUN["lines"][-300:]}
+
+
+@app.get("/api/runs", dependencies=[Depends(auth)])
+def run_history(c=Depends(con)):
+    return {"runs": [dict(r) for r in c.execute("SELECT * FROM runs ORDER BY id DESC LIMIT 80")],
+            "cost": costs(c), "model": config.OLLAMA_MODEL}
+
+
+# ---------------------------------------------------------------- publishing
+
+@app.post("/api/export", dependencies=[Depends(auth)])
+def export_site(c=Depends(con)):
+    path = ROOT / "frontend" / "calls.json"
+    n = export.export_json(c, str(path))
+    return {"written": n, "path": str(path.relative_to(ROOT))}
+
+
+# ---------------------------------------------------------------- GitHub sync
+
+class SyncIn(BaseModel):
+    message: str | None = None
+
+
+def _sync_settings():
+    if not SETTINGS["data_dir"]:
+        raise HTTPException(400, "Start the admin with --data to sync with GitHub")
+    return Path(SETTINGS["data_dir"])
+
+
+def _exclusive(fn):
+    """Run fn with the database closed for everyone else."""
+    with _gate:
+        if GATE["syncing"]:
+            raise HTTPException(409, "Already syncing")
+        if RUN["running"]:
+            raise HTTPException(409, "Wait until the run has finished, then sync")
+        GATE["syncing"] = True
+        if not _gate.wait_for(lambda: GATE["open_connections"] == 0, timeout=20):
+            GATE["syncing"] = False
+            raise HTTPException(409, "The database is busy, try again in a moment")
+    try:
+        return fn()
+    except sync.SyncError as e:
+        raise HTTPException(502, str(e))
+    finally:
+        with _gate:
+            GATE["syncing"] = False
+
+
+@app.get("/api/sync", dependencies=[Depends(auth)])
+def sync_status():
+    if not SETTINGS["data_dir"]:
+        return {"enabled": False}
+    out = {"enabled": True, "site": bool(SETTINGS["site_dir"]), "syncing": GATE["syncing"]}
+    try:
+        out |= sync.status(Path(SETTINGS["data_dir"]))
+    except sync.SyncError as e:
+        out["error"] = str(e)
+    return out
+
+
+@app.post("/api/sync", dependencies=[Depends(auth)])
+def sync_now(body: SyncIn | None = None):
+    data = _sync_settings()
+
+    def go():
+        r = sync.sync(data, role="human", message=(body and body.message) or "Admin: edits and reviews")
+        c = db.connect(SETTINGS["db_path"])
+        runner.sync_sources(c, SETTINGS["sources_csv"])     # sources.csv may be newer too
+        c.close()
+        return r
+    return _exclusive(go)
+
+
+@app.post("/api/publish", dependencies=[Depends(auth)])
+def publish(body: SyncIn | None = None):
+    data = _sync_settings()
+    if not SETTINGS["site_dir"]:
+        raise HTTPException(400, "Start the admin with --site to publish the website")
+
+    def go():
+        r = sync.sync(data, role="human", message="Admin: edits and reviews")
+        p = sync.publish_site(data / sync.DB_NAME, Path(SETTINGS["site_dir"]), ROOT / "frontend",
+                              message=(body and body.message) or "Update calls")
+        return r | p
+    return _exclusive(go)
+
+
+@app.exception_handler(HTTPException)
+def http_error(request: Request, exc: HTTPException):
+    return JSONResponse({"error": exc.detail}, status_code=exc.status_code,
+                        headers=getattr(exc, "headers", None))
