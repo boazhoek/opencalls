@@ -22,7 +22,7 @@ def _load_settings_file(path: Path | None = None):
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
             key, value = line.split("=", 1)
-            key, value = key.strip(), value.strip().strip('"').strip("'")
+            key, value = clean_value(key), clean_value(value).strip('"').strip("'")
             if key and value and not os.environ.get(key):
                 os.environ[key] = value
 
@@ -30,8 +30,19 @@ def _load_settings_file(path: Path | None = None):
 _load_settings_file()
 
 
+# invisible characters that sneak in when an address or key is pasted
+# (byte-order mark, zero-width spaces, no-break spaces)
+_INVISIBLE = dict.fromkeys(map(ord, "\ufeff\u200b\u200c\u200d\u2060\u00a0"), None)
+
+
+def clean_value(v: str) -> str:
+    return v.translate(_INVISIBLE).strip()
+
+
 def _env(name, default):
     v = os.environ.get(name)
+    if v is not None:
+        v = clean_value(v)
     if v is None or v == "":
         return default
     return type(default)(v) if not isinstance(default, str) else v
@@ -64,7 +75,8 @@ SMTP_PORT = _env("SMTP_PORT", 587)         # 587 (STARTTLS) or 465 (SSL)
 SMTP_USER = _env("SMTP_USER", "")
 SMTP_PASSWORD = _env("SMTP_PASSWORD", "")
 DIGEST_FROM = _env("DIGEST_FROM", "")      # the address the email comes from (default SMTP_USER)
-USER_AGENT = f"OpenCallsGelderland/0.3 (+mailto:{CONTACT})"
+# HTTP headers may only hold plain (Latin-1) characters: anything else is dropped
+USER_AGENT = f"OpenCallsGelderland/0.3 (+mailto:{CONTACT})".encode("ascii", "ignore").decode()
 
 # Step 1 and 2: finding and picking pages
 LASTMOD_DAYS = 180          # ignore sitemap pages unchanged for longer than this

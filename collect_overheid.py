@@ -38,7 +38,7 @@ from pathlib import Path
 
 CONTACT = os.environ.get("CONTACT") or "your-email@example.com"   # or set CONTACT
 DATA = Path(__file__).resolve().parent / "data"
-USER_AGENT = f"OpenCallsGelderland/0.1 (+mailto:{CONTACT})"
+USER_AGENT = f"OpenCallsGelderland/0.1 (+mailto:{CONTACT})".encode("ascii", "ignore").decode()
 DELAY_SECONDS = 2.0                  # pause between requests: be polite
 
 SRU_URL = "https://repository.overheid.nl/sru"

@@ -41,19 +41,19 @@ if (-not $key) {
     Write-Host 'Add a few euros of credit there too (Billing); a month of reading costs about 3 euros.'
     $open = Read-Host 'Open that page in your browser now? (Y/N)'
     if ($open -match '^[yYjJ]') { Start-Process 'https://platform.claude.com/settings/keys' }
-    $key = (Plain (Read-Host 'Paste the key (starts with sk-ant-; it stays hidden while you paste) and press Enter' -AsSecureString)).Trim()
+    $key = ((Plain (Read-Host 'Paste the key (starts with sk-ant-; it stays hidden while you paste) and press Enter' -AsSecureString)) -replace '[\uFEFF\u200B-\u200D\u2060\u00A0]', '').Trim()
     if (-not $key.StartsWith('sk-ant-')) {
         Write-Host "That does not look like an Anthropic key (they start with sk-ant-). Nothing was changed." -ForegroundColor Red
         exit 1
     }
 }
 
-$contact = $have['CONTACT']
+$contact = ($have['CONTACT'] -replace '[\uFEFF\u200B-\u200D\u2060\u00A0]', '')
 if (-not $contact -or $contact -eq 'your-email@example.com') {
     Say 'Your email address for websites'
     Write-Host 'Every website the program reads sees this address, so they can reach you if something bothers them.'
     Write-Host 'The email address you made for the site is the best choice.'
-    $contact = (Read-Host 'Email address').Trim()
+    $contact = ((Read-Host 'Email address') -replace '[\uFEFF\u200B-\u200D\u2060\u00A0]', '').Trim()
 }
 
 # write settings.env: the old lines, minus the ones we set, plus the new ones

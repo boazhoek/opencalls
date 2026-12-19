@@ -21,7 +21,7 @@ function Plain([Security.SecureString]$s) {
 Say 'The newsletter inbox'
 Write-Host 'Best: a Gmail address only for the site, that you subscribe to newsletters with.'
 Write-Host 'The program only reads, never changes or deletes mail, and only the folder you name.'
-$user = (Read-Host 'Gmail address').Trim()
+$user = ((Read-Host 'Gmail address') -replace '[\uFEFF\u200B-\u200D\u2060\u00A0]', '').Trim()
 if ($user -notmatch '@') { Write-Host 'That is not an email address. Nothing changed.' -ForegroundColor Red; exit 1 }
 
 Write-Host ''
@@ -30,7 +30,7 @@ Write-Host '  1. 2-Step Verification must be on for this Google account.'
 Write-Host '  2. On the page that opens, make an app password, name it "open calls", copy the 16 letters.'
 $open = Read-Host 'Open the app password page now? (Y/N)'
 if ($open -match '^[yYjJ]') { Start-Process 'https://myaccount.google.com/apppasswords' }
-$pass = (Plain (Read-Host 'Paste the app password (it stays hidden) and press Enter' -AsSecureString)).Replace(' ', '').Trim()
+$pass = ((Plain (Read-Host 'Paste the app password (it stays hidden) and press Enter' -AsSecureString)) -replace '[\uFEFF\u200B-\u200D\u2060\u00A0]', '' -replace ' ', '').Trim()
 if ($pass.Length -lt 16) { Write-Host 'An app password is 16 letters. Nothing changed.' -ForegroundColor Red; exit 1 }
 
 Write-Host ''

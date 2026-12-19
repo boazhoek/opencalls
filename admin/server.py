@@ -91,7 +91,7 @@ def auth(creds: HTTPBasicCredentials | None = Depends(basic)):
 
 @app.get("/", include_in_schema=False)
 def public_site():
-    return FileResponse(ROOT / "frontend" / "index.html")
+    return FileResponse(ROOT / "frontend" / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/calls.json", include_in_schema=False)
@@ -116,7 +116,8 @@ def public_calendar(c=Depends(con)):
 
 @app.get("/admin", include_in_schema=False, dependencies=[Depends(auth)])
 def admin_page():
-    return FileResponse(ROOT / "admin" / "admin.html")
+    # no-cache: after an update the browser always gets the new admin (no Ctrl+F5 needed)
+    return FileResponse(ROOT / "admin" / "admin.html", headers={"Cache-Control": "no-cache"})
 
 
 # ---------------------------------------------------------------- summary
@@ -138,6 +139,62 @@ def summary(c=Depends(con)):
         "items_auto": c.execute("SELECT count(*) FROM items WHERE review='Auto'").fetchone()[0],
         "cost": costs(c),
     }
+
+
+class SettingsIn(BaseModel):
+    monthly_budget_eur: float
+
+
+def _settings_file():
+    return config.DATA_DIR / "settings.env"
+
+
+@app.get("/api/settings", dependencies=[Depends(auth)])
+def get_settings(c=Depends(con)):
+    """The cost meter: this month's total against the limit, per source and per day."""
+    from pipeline import budget
+    month = budget.month_start()
+    by_source = [dict(r) for r in c.execute(
+        "SELECT source, round(sum(cost_usd), 4) usd, count(*) runs FROM runs WHERE started >= ? "
+        "AND cost_usd > 0 GROUP BY source ORDER BY usd DESC LIMIT 12", (month,))]
+    by_day = [dict(r) for r in c.execute(
+        "SELECT substr(started, 1, 10) day, round(sum(cost_usd), 4) usd FROM runs WHERE started >= ? "
+        "GROUP BY day ORDER BY day", (month,))]
+    online = (config.DATA_DIR / "online.txt").exists()
+    return {"budget": budget.status(c), "by_source": by_source, "by_day": by_day, "month": month,
+            "model": config.OLLAMA_MODEL, "online": online, "costs": costs(c)}
+
+
+@app.post("/api/settings", dependencies=[Depends(auth)])
+def save_settings(s: SettingsIn):
+    """Change the monthly limit: here at once, in data/settings.env, and for
+    the daily run on GitHub (a repository variable) when the site is online."""
+    if not 0 <= s.monthly_budget_eur <= 500:
+        raise HTTPException(400, "Give a limit between 0 and 500 euros (0 means no limit)")
+    value = f"{s.monthly_budget_eur:g}"
+    path = _settings_file()
+    lines = path.read_text(encoding="utf-8-sig").splitlines() if path.exists() else []
+    lines = [l for l in lines if not l.strip().startswith("MONTHLY_BUDGET_EUR")]
+    lines.append(f"MONTHLY_BUDGET_EUR={value}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    config.MONTHLY_BUDGET_EUR = float(s.monthly_budget_eur)
+    github = None
+    if (config.DATA_DIR / "online.txt").exists():
+        import shutil
+        import subprocess
+        gh = shutil.which("gh")
+        if gh:
+            try:
+                owner = subprocess.run([gh, "api", "user", "--jq", ".login"], capture_output=True,
+                                       text=True, timeout=30).stdout.strip()
+                r = subprocess.run([gh, "variable", "set", "MONTHLY_BUDGET_EUR", "-R", f"{owner}/opencalls",
+                                    "--body", value], capture_output=True, text=True, timeout=30)
+                github = r.returncode == 0
+            except (OSError, subprocess.SubprocessError):
+                github = False
+        else:
+            github = False
+    return {"monthly_budget_eur": float(value), "github": github}
 
 
 def costs(c) -> dict:

@@ -397,6 +397,30 @@ tr.covrow > td { background: var(--wash); }
 .bm { border-top-color: var(--line); }
 .addread summary { color: var(--accent); }
 .nodetail, .qempty { color: var(--mute); }
+.meter { display: grid; gap: 6px; width: 100%; text-align: left; background: none; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-top: 4px; cursor: pointer; color: var(--mute); font-size: 12px; }
+.meter:hover { background: var(--wash); }
+.meter b { color: var(--ink); font-weight: 600; }
+.bar { display: block; height: 8px; border-radius: 6px; background: var(--wash); border: 1px solid var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ok-bg); border-radius: 6px; }
+.meter.near .bar i, .bar.near i { background: #d29922; }
+.meter.over .bar i, .bar.over i { background: #da3633; }
+.meter.over b { color: var(--bad); }
+.box { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 16px; max-width: 760px; }
+.boxhead { background: var(--wash); border-bottom: 1px solid var(--line); padding: 12px 16px; font-weight: 600; border-radius: 6px 6px 0 0; }
+.boxbody { padding: 16px; }
+.boxbody h3 { font-size: 14px; margin: 16px 0 8px; }
+.bigmeter .nums { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.bigmeter .nums b { font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bigmeter .nums span { color: var(--mute); }
+.bar.big { height: 12px; }
+.daychart { display: flex; align-items: flex-end; gap: 3px; height: 64px; margin-top: 16px; padding-bottom: 2px; border-bottom: 1px solid var(--line); }
+.daychart span { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.daychart span i { display: block; width: 100%; background: var(--accent); border-radius: 2px 2px 0 0; min-height: 0; }
+.daychart span.later { opacity: .35; }
+.limitform label { display: grid; gap: 8px; font-weight: 600; }
+.limitrow { display: flex; gap: 8px; align-items: center; }
+.limitrow .eur { color: var(--mute); font-weight: 400; }
+.limitrow .input { width: 110px; }
 .budget { min-width: 220px; gap: 4px; }
 .budget b span { font-size: 14px; font-weight: 400; color: var(--mute); }
 .budget .bar { display: block; height: 8px; border-radius: 6px; background: var(--wash); border: 1px solid var(--line); overflow: hidden; }
@@ -426,6 +450,35 @@ td .url a:hover { color: var(--accent); }
 .side { width: 220px; }
 .queue { width: 300px; }
 .actions { gap: 8px; }
+
+/* third pass: GitHub's proportions. The page itself is near-black (#010409),
+   cards, lists, tables and fields sit on it in #0d1117 with a grey border,
+   like the dashboard: "canvas" around, "boxes" on top. */
+:root, :root[data-theme="dark"], :root:not([data-theme="light"]) { --canvas: #010409; --box: #0d1117; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --canvas: #ffffff; --box: #ffffff; } }
+body, .main, .view, .side, .queue, .qtools, .form, .actions, .page, .pagepane, .framebar, .textview, .nodetail { background: var(--canvas); }
+.side { border-right: 1px solid var(--line); padding: 16px; }
+.side .brand { border-bottom: 1px solid var(--line); }
+.queue { border-right: 1px solid var(--line); }
+.qtools { border-bottom: 1px solid var(--line); }
+.form { border-right: 1px solid var(--line); }
+.actions { border-top: 1px solid var(--line); }
+.framebar { border-bottom: 1px solid var(--line); }
+.qitem { background: var(--canvas); }
+.qitem:hover { background: var(--sel); }
+.qitem[aria-current="true"] { background: var(--sel); }
+.input, .qtools input, select.input, textarea.input { background: var(--box); }
+.seg { background: var(--box); }
+.tablewrap, .box, .addform, .cov .plist, .fit, .rounds, .found button, .addtextbody, .suggest, .meter, .log { background: var(--box); }
+.boxhead, th, tr.ghead th { background: var(--wash); }
+tbody tr td { background: var(--box); }
+tbody tr:hover td { background: var(--wash); }
+tr.covrow > td { background: var(--canvas); }
+.btn, .btn.light { background: var(--btn); }
+.page h1, .form h1 { font-size: 24px; }
+.toast { background: var(--box); }
+.menu { background: var(--box); }
+.textview { border-top: 0; }
 </style>
 </head>
 <body>
@@ -438,10 +491,15 @@ td .url a:hover { color: var(--accent); }
     <button class="tab" role="tab" id="tab-sources" aria-selected="false" aria-controls="view-sources">Sources <span class="pill warn" id="cBroken" hidden>0</span></button>
     <button class="tab" role="tab" id="tab-finds" aria-selected="false" aria-controls="view-finds">Other finds <span class="pill" id="cFinds" hidden>0</span></button>
     <button class="tab" role="tab" id="tab-runs" aria-selected="false" aria-controls="view-runs">Runs</button>
+    <button class="tab" role="tab" id="tab-settings" aria-selected="false" aria-controls="view-settings">Settings</button>
   </nav>
   <div class="group" data-title="Reading">
     <button class="btn light" type="button" id="runNow">Run all sources</button>
     <span class="status" id="runState"></span>
+    <button type="button" class="meter" id="sideMeter" title="What reading cost this month. Click for details." hidden>
+      <span class="mtext"><b id="mSpent">€0.00</b> of <span id="mLimit">€10</span> this month</span>
+      <span class="bar"><i id="mBar"></i></span>
+    </button>
   </div>
   <div class="group" data-title="Website">
     <button class="btn light" type="button" id="getLatest" hidden>Get latest data</button>
@@ -679,6 +737,42 @@ td .url a:hover { color: var(--accent); }
   </div>
 </section>
 
+<!-- SETTINGS -->
+<section class="view" id="view-settings" role="tabpanel" aria-labelledby="tab-settings">
+  <div class="page">
+    <h1>Settings</h1>
+    <p class="lead">What reading the websites and newsletters costs, and the most it may cost.</p>
+    <section class="box">
+      <div class="boxhead">AI costs this month</div>
+      <div class="boxbody">
+        <div class="bigmeter">
+          <div class="nums"><b id="sSpent">€0.00</b> <span id="sOf">of €10</span><span class="msg" id="sState"></span></div>
+          <span class="bar big"><i id="sBar"></i></span>
+          <p class="msg" id="sNote"></p>
+        </div>
+        <div class="daychart" id="sDays" aria-label="Cost per day this month"></div>
+        <h3>Per source this month</h3>
+        <div class="tablewrap"><table><thead><tr><th>Source</th><th>Runs</th><th>Cost</th></tr></thead><tbody id="sBySource"></tbody></table></div>
+      </div>
+    </section>
+    <section class="box">
+      <div class="boxhead">Monthly limit</div>
+      <form class="boxbody limitform" id="limitForm">
+        <label for="sLimit">Most it may cost per month, in euros
+          <span class="limitrow"><span class="eur">€</span><input class="input" id="sLimit" type="number" min="0" max="500" step="1" required>
+          <button class="btn" type="submit">Save</button></span></label>
+        <p class="msg">At the limit the program stops asking the AI until the 1st of the next month: no websites, no newsletters, no Add by hand. 0 means no limit. Counted with a small margin (a dollar counted as a euro).</p>
+        <p class="msg" id="limitMsg" role="status"></p>
+      </form>
+    </section>
+    <section class="box">
+      <div class="boxhead">A second safety net</div>
+      <div class="boxbody"><p class="msg" style="margin:0">You can also set a monthly spending limit on the API account itself, in the Claude Console under your organisation's limits. Then nothing can go over it, whatever happens here.</p>
+        <p class="msg" style="margin:8px 0 0">AI model: <b id="sModel"></b></p></div>
+    </section>
+  </div>
+</section>
+
 <!-- RUNS -->
 <section class="view" id="view-runs" role="tabpanel" aria-labelledby="tab-runs">
   <div class="page">
@@ -736,7 +830,7 @@ const flagged = c => reasons(c).length > 0;
 /* ---------- tabs ---------- */
 function showTab(name) {
   state.tab = name;
-  for (const t of ["review", "add", "sources", "finds", "runs"]) {
+  for (const t of ["review", "add", "sources", "finds", "runs", "settings"]) {
     $("tab-" + t).setAttribute("aria-selected", t === name);
     $("view-" + t).classList.toggle("on", t === name);
   }
@@ -744,8 +838,9 @@ function showTab(name) {
   if (name === "sources") loadSources();
   if (name === "finds") loadFinds();
   if (name === "runs") { loadRuns(); pollRun(); }
+  if (name === "settings") loadSettings();
 }
-for (const t of ["review", "add", "sources", "finds", "runs"]) $("tab-" + t).addEventListener("click", () => showTab(t));
+for (const t of ["review", "add", "sources", "finds", "runs", "settings"]) $("tab-" + t).addEventListener("click", () => showTab(t));
 
 /* ---------- summary ---------- */
 async function loadSummary() {
@@ -755,8 +850,8 @@ async function loadSummary() {
     const broken = s.sources_broken;
     $("cBroken").hidden = !broken; $("cBroken").textContent = broken;
     $("cFinds").hidden = !s.items_auto; $("cFinds").textContent = s.items_auto;
-    const week = s.cost && s.cost.week.usd ? `\nAI this week ${money(s.cost.week.usd)}` : "";
-    $("runState").textContent = (s.running ? "Run in progress…" : (s.last_run ? `Last run ${fmtTime(s.last_run)}` : "No runs yet")) + week;
+    $("runState").textContent = s.running ? "Run in progress…" : (s.last_run ? `Last run ${fmtTime(s.last_run)}` : "No runs yet");
+    drawMeter(s.cost && s.cost.budget);
     $("runNow").disabled = $("runAll2").disabled = s.running;
   } catch (e) { $("runState").textContent = e.message; }
 }
@@ -1280,6 +1375,51 @@ async function loadCoverage() {
     </div></div>`;
   let t; $("covq").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { state.covq = e.target.value.trim(); loadCoverage().then(() => { const i = $("covq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }, 250); });
 }
+
+/* ---------- the cost meter ---------- */
+const eur = x => "€" + (x || 0).toFixed(2);
+function meterClass(b) { return b.reached ? "over" : b.share >= 0.8 ? "near" : ""; }
+function drawMeter(b) {
+  if (!b) return;
+  $("sideMeter").hidden = false;
+  $("mSpent").textContent = eur(b.spent);
+  $("mLimit").textContent = b.limit ? "€" + b.limit.toFixed(0) : "no limit";
+  $("mBar").style.width = Math.min(100, Math.round((b.share || 0) * 100)) + "%";
+  $("sideMeter").className = "meter " + meterClass(b);
+}
+$("sideMeter").addEventListener("click", () => showTab("settings"));
+async function loadSettings() {
+  const s = await api("/api/settings"), b = s.budget;
+  drawMeter(b);
+  $("sSpent").textContent = eur(b.spent);
+  $("sOf").textContent = b.limit ? `of €${b.limit.toFixed(0)}` : "(no limit)";
+  $("sBar").style.width = Math.min(100, Math.round((b.share || 0) * 100)) + "%";
+  $("sBar").parentElement.className = "bar big " + meterClass(b);
+  $("sState").textContent = b.reached ? "Limit reached: reading waits until the 1st" : b.share >= 0.8 ? "Close to the limit" : "";
+  const days = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate(), today = new Date().getDate();
+  const pace = today ? b.spent / today * days : 0;
+  $("sNote").textContent = b.spent ? `At this pace the month ends around ${eur(pace)}.` : "Nothing spent yet this month.";
+  const max = Math.max(0.01, ...s.by_day.map(d => d.usd));
+  const byDay = Object.fromEntries(s.by_day.map(d => [Number(d.day.slice(8, 10)), d.usd]));
+  $("sDays").innerHTML = Array.from({ length: days }, (_, i) => {
+    const v = byDay[i + 1] || 0;
+    return `<span title="${i + 1}: ${eur(v)}" class="${i + 1 > today ? "later" : ""}"><i style="height:${v ? Math.max(4, Math.round(v / max * 100)) : 0}%"></i></span>`;
+  }).join("");
+  $("sBySource").innerHTML = s.by_source.map(r => `<tr><td>${esc(r.source)}</td><td>${r.runs}</td><td>${eur(r.usd)}</td></tr>`).join("")
+    || `<tr><td colspan="3" class="msg">No costs yet this month.</td></tr>`;
+  if (document.activeElement !== $("sLimit")) $("sLimit").value = b.limit;
+  $("sModel").textContent = s.model;
+}
+$("limitForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  try {
+    const r = await api("/api/settings", { method: "POST", body: { monthly_budget_eur: Number($("sLimit").value) } });
+    $("limitMsg").className = "msg";
+    $("limitMsg").textContent = `Saved: €${r.monthly_budget_eur}. ` + (r.github === true ? "The daily run on GitHub uses it too."
+      : r.github === false ? "Could not pass it to GitHub from here: run windows\\put-online.bat once." : "");
+    loadSettings(); loadSummary();
+  } catch (err) { $("limitMsg").className = "msg err"; $("limitMsg").textContent = err.message; }
+});
 
 /* ---------- add by hand ---------- */
 const AD = ["title","organizer","place","link","type","timing","deadline","deadline_text","who_can_apply","pays_artist",

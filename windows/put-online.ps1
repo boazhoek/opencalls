@@ -52,7 +52,7 @@ function Plain([Security.SecureString]$s) {
 function Setting([string]$name) {
     if (-not (Test-Path $settings)) { return '' }
     foreach ($l in Get-Content $settings -Encoding UTF8) {
-        if ($l -match "^\s*$name\s*=\s*(.*)$") { return $Matches[1].Trim() }
+        if ($l -match "^\s*$name\s*=\s*(.*)$") { return ($Matches[1] -replace '[\uFEFF\u200B-\u200D\u2060\u00A0]', '').Trim() }
     }
     return ''
 }
@@ -227,7 +227,7 @@ if ($tokenNeeded) {
     Write-Host '   Then Generate token, and copy it.'
     Read-Host 'Press Enter to open the page'
     Start-Process 'https://github.com/settings/personal-access-tokens/new'
-    $token = (Plain (Read-Host 'Paste the token (starts with github_pat_; it stays hidden) and press Enter' -AsSecureString)).Trim()
+    $token = ((Plain (Read-Host 'Paste the token (starts with github_pat_; it stays hidden) and press Enter' -AsSecureString)) -replace '[\uFEFF\u200B-\u200D\u2060\u00A0]', '').Trim()
     if (-not $token.StartsWith('github_pat_')) { Fail "That does not look like a fine-grained token (they start with github_pat_)." }
     $check = $null
     try {

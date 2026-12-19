@@ -44,6 +44,7 @@ jobs:
     timeout-minutes: 350           # GitHub stops any job at 6 hours
     env:
       AI_MODEL: ${{ vars.AI_MODEL || vars.OLLAMA_MODEL || 'anthropic:claude-haiku-5-5' }}
+      MONTHLY_BUDGET_EUR: ${{ vars.MONTHLY_BUDGET_EUR || '10' }}
       EXTRACT_ENGINE: ${{ vars.EXTRACT_ENGINE || 'builtin' }}
       SITE_URL: ${{ vars.SITE_URL }}
       CONTACT: ${{ secrets.CONTACT_EMAIL }}
