@@ -74,13 +74,20 @@ Write-Host "Saved in data\settings.env." -ForegroundColor Green
 
 Say 'Testing Claude on the 11 saved test pages (no website is visited; costs less than one cent)'
 $out = Join-Path $here 'logs\claude-test.txt'
+$ok = Join-Path $here 'data\claude-ok.txt'
+if (Test-Path $ok) { Remove-Item $ok -Force }
+# Windows PowerShell treats anything Python writes to stderr as an error: do not stop on it
+$ErrorActionPreference = 'Continue'
 & $py -u run.py evaluate --engine builtin --out data\eval_claude.csv 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $out
-if ($LASTEXITCODE -ne 0) {
+$code = $LASTEXITCODE
+$text = Get-Content $out -Raw -ErrorAction SilentlyContinue
+if ($code -ne 0 -or $text -match 'AIError|authentication_error|credit balance|invalid x-api-key|answered 40[0-3]|No API key') {
     Write-Host ""
     Write-Host "The test did not finish. Most often: no credit yet on the account, or the key was copied incompletely." -ForegroundColor Red
     Write-Host "The full output is in logs\claude-test.txt. Fix it and double-click this file again."
     exit 1
 }
+Set-Content -Path $ok -Value ("Claude test passed " + (Get-Date -Format 'yyyy-MM-dd HH:mm')) -Encoding ASCII
 Write-Host ""
 Write-Host "Done. Claude now reads the websites. The result is saved in logs\claude-test.txt." -ForegroundColor Green
 Write-Host "Next: Start admin.bat, then Run all sources. Or windows\put-online.bat to let GitHub do it every day."

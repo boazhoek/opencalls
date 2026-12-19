@@ -57,7 +57,8 @@ function Setting([string]$name) {
     return ''
 }
 function Repo-Exists([string]$name) {
-    gh repo view "$owner/$name" --json name 2>$null | Out-Null
+    # a 'Could not resolve' message here only means: not made yet
+    $null = cmd /c "gh repo view $owner/$name --json name >nul 2>&1"
     return ($LASTEXITCODE -eq 0)
 }
 function Set-Secret([string]$repo, [string]$name, [string]$value) {
@@ -271,6 +272,7 @@ gh workflow enable run.yml -R "$owner/$CODE" 2>$null | Out-Null
 gh workflow run run.yml -R "$owner/$CODE"
 if ($LASTEXITCODE -ne 0) { Write-Host '   Could not start it now; it starts by itself tomorrow morning.' -ForegroundColor Yellow }
 
+Set-Content -Path (Join-Path $here 'data\online.txt') -Value "Online since $(Get-Date -Format 'yyyy-MM-dd'): $siteUrl" -Encoding ASCII
 Write-Host ""
 Write-Host "All done." -ForegroundColor Green
 Write-Host "   The daily run:   https://github.com/$owner/$CODE/actions   (the first one is running now; about an hour)"

@@ -236,7 +236,9 @@ def _parse(text: str) -> dict:
 def _anthropic(prompt: str, schema: dict, model: str) -> dict:
     # A tool whose input is the schema: the answer always has that shape.
     data = _post(config.ANTHROPIC_URL, {
-        "model": model, "max_tokens": 4096, "temperature": 0,
+        # no temperature: the newest Claude models refuse it ("deprecated");
+        # the forced tool answer below keeps the output steady anyway
+        "model": model, "max_tokens": 4096,
         "messages": [{"role": "user", "content": prompt}],
         "tools": [{"name": "answer", "description": "Give the answer in this shape.",
                    "input_schema": schema}],

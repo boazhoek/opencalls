@@ -84,7 +84,9 @@ def main():
         keep = ai.classify([("https://x/open-call", "Open call"), ("https://x/agenda", "Agenda")])
         assert keep == {"https://x/open-call"}, keep
         path, headers, body = SEEN[-1]
-        assert body["model"] == model and body["temperature"] == 0
+        assert body["model"] == model
+        if kind == "anthropic":
+            assert "temperature" not in body, "Claude Haiku 5.5 refuses temperature"
         print(f"ok  {kind}: no key, wrong key, extract, classify")
 
     # settings.env is read, real environment variables win
