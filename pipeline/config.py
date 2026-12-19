@@ -45,6 +45,15 @@ LOG_DIR = ROOT / "logs"         # what the Windows scripts and the admin print
 SITE_URL = _env("SITE_URL", "")   # (env) the public site's address, for links in the feed, calendar and email
 CONTACT = _env("CONTACT", "your-email@example.com")   # (env) sent with every request
 
+# The newsletter inbox (all (env), in data/settings.env or GitHub secrets).
+# A Gmail address with an app password: imap.gmail.com, the address, the
+# 16-letter app password. IMAP_FOLDER: INBOX, or a Gmail label such as Opencalls.
+IMAP_HOST = _env("IMAP_HOST", "imap.gmail.com")
+IMAP_USER = _env("IMAP_USER", "")
+IMAP_PASSWORD = _env("IMAP_PASSWORD", "")
+IMAP_FOLDER = _env("IMAP_FOLDER", "INBOX")
+INBOX_DAYS = _env("INBOX_DAYS", 14)          # (env) how far back the first read looks
+
 # The weekly email (all (env), set them in data/settings.env, never in chat or code)
 SMTP_HOST = _env("SMTP_HOST", "")          # e.g. smtp.your-mail-provider.nl
 SMTP_PORT = _env("SMTP_PORT", 587)         # 587 (STARTTLS) or 465 (SSL)

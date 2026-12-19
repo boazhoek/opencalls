@@ -1096,6 +1096,22 @@ async function start() {
     }
   } catch (e) { /* no calls.json next to the page: keep the example data */ }
   fillLists(); render(); route();
+  if (PREVIEW) parent.postMessage({ type: "oc-preview-ready" }, location.origin);
+}
+
+/* Preview for the admin (index.html?preview=1 inside the admin): the admin
+   sends the call being edited, and it is shown exactly as visitors will see it. */
+const PREVIEW = new URLSearchParams(location.search).has("preview") && window.parent !== window;
+if (PREVIEW) {
+  addEventListener("message", e => {
+    if (e.origin !== location.origin || !e.data || e.data.type !== "oc-preview") return;
+    const c = e.data.call;
+    state.calls = [c, ...state.calls.filter(x => !x.__preview && slug(x) !== slug(c) && x.link !== c.link)];
+    c.__preview = true;
+    const target = "#/call/" + slug(c);
+    if (location.hash !== target) history.replaceState(null, "", target);
+    route();
+  });
 }
 start();
 </script>

@@ -109,7 +109,8 @@ def collect(db_path: Path, since: str, role: str) -> dict:
     # ">=": timestamps are per second, and a change made in the same second
     # as the last sync must not be lost. Sending a row twice is harmless.
     if not db_path.exists():
-        return {"calls": [], "sources": [], "pages": [], "runs": [], "items": [], "digest_sent": []}
+        return {"calls": [], "sources": [], "pages": [], "runs": [], "items": [], "digest_sent": [],
+                "inbox": [], "dismissed": []}
     con = db.connect(str(db_path))
     calls = [dict(r) for r in con.execute("SELECT * FROM calls WHERE updated >= ?", (since,))]
     items = [dict(r) for r in con.execute("SELECT * FROM items WHERE updated >= ?", (since,))]
@@ -126,9 +127,14 @@ def collect(db_path: Path, since: str, role: str) -> dict:
         "SELECT * FROM runs WHERE coalesce(started,'') >= ?", (since,))]
     con.execute("CREATE TABLE IF NOT EXISTS digest_sent (key TEXT PRIMARY KEY, sent TEXT)")
     sent = [dict(r) for r in con.execute("SELECT * FROM digest_sent WHERE sent >= ?", (since,))]
+    from . import inbox as _inbox
+    _inbox._table(con)
+    mails = [dict(r) for r in con.execute("SELECT * FROM inbox WHERE read_at >= ?", (since,))]
+    con.execute("CREATE TABLE IF NOT EXISTS source_dismissed (host TEXT PRIMARY KEY, at TEXT)")
+    dismissed = [dict(r) for r in con.execute("SELECT * FROM source_dismissed WHERE at >= ?", (since,))]
     con.close()
     return {"calls": calls, "sources": sources, "pages": pages, "runs": runs, "items": items,
-            "digest_sent": sent}
+            "digest_sent": sent, "inbox": mails, "dismissed": dismissed}
 
 
 def _insert(con, table: str, row: dict, mode: str = "INSERT OR REPLACE"):
@@ -178,6 +184,16 @@ def apply(db_path: Path, changes: dict, role: str, since: str) -> dict:
         con.execute("CREATE TABLE IF NOT EXISTS digest_sent (key TEXT PRIMARY KEY, sent TEXT)")
         con.executemany("INSERT OR IGNORE INTO digest_sent (key, sent) VALUES (:key, :sent)",
                         changes["digest_sent"])
+    if changes.get("dismissed"):                 # suggested sources you said no to
+        con.execute("CREATE TABLE IF NOT EXISTS source_dismissed (host TEXT PRIMARY KEY, at TEXT)")
+        con.executemany("INSERT OR REPLACE INTO source_dismissed (host, at) VALUES (:host, :at)",
+                        changes["dismissed"])
+    if changes.get("inbox"):                     # so a newsletter is read only once
+        from . import inbox as _inbox
+        _inbox._table(con)
+        cols = list(changes["inbox"][0])
+        con.executemany(f"INSERT OR IGNORE INTO inbox ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
+                        [[m[c] for c in cols] for m in changes["inbox"]])
     for s in changes["sources"]:
         _insert(con, "sources", s, "INSERT OR REPLACE" if role == "human" else "INSERT OR IGNORE")
         n["sources"] += 1

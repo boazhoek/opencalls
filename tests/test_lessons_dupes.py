@@ -37,6 +37,8 @@ def test_lessons():
     assert "Open call summer show" in text, "approved examples are shown"
     assert "Workshop elsewhere" not in text, "lessons stay per source"
     assert lessons.for_source(con, "Nobody") == ""
+    con.execute("INSERT INTO sources (name,url,active,notes) VALUES ('Site C','https://c.nl',1,'Calls are under Projecten')")
+    assert lessons.for_source(con, "Site C").startswith("About this website: Calls are under Projecten")
 
     seen = {}
     def fake_chat(prompt, *a, **k):

@@ -27,7 +27,7 @@ from datetime import date
 from pathlib import Path
 
 from . import ai, checks, clean, config
-from .engines import extract_calls
+from .engines import read_items
 from .fetch import Fetcher, Result
 
 
@@ -56,7 +56,8 @@ def cached_get(fetcher: Fetcher, url: str, folder: Path, refresh: bool) -> Resul
 
 def score_page(gold: dict, rows: list[dict], judged: bool) -> dict:
     """Compare what the pipeline found with the right answer."""
-    out = {"judge_ok": judged == (gold["expect"] == "call")}
+    # step 2 only has to keep the call pages: keeping a news page is fine
+    out = {"judge_ok": judged if gold["expect"] == "call" else None}
     if gold["expect"] == "none":
         out.update(found_ok=not rows, deadline_ok=None, match=None)
         return out
@@ -110,7 +111,9 @@ def evaluate(golden_path: str, engines: list[str], models: list[str],
                     t0 = time.time()
                     judged = g["url"] in ai.classify([(g["url"], title)])   # step 2
                     try:
-                        raw = extract_calls(res, title, text, today, engine)
+                        # the same reading the daily run does; only the opportunities count here
+                        raw = [it for it in read_items(res, title, text, today, engine)
+                               if (it.get("kind") or "opportunity") == "opportunity"]
                     except Exception as e:
                         print(f"   ! {g['url']}: {e}")
                         raw = []
@@ -122,7 +125,9 @@ def evaluate(golden_path: str, engines: list[str], models: list[str],
 
                     stats["pages"] += 1
                     stats["seconds"] += secs
-                    stats["judged_right"] += sc["judge_ok"]
+                    if sc["judge_ok"] is not None:
+                        stats["judged_right"] += sc["judge_ok"]
+                        stats["judged_total"] = stats.get("judged_total", 0) + 1
                     if g["expect"] == "none":
                         stats["none_total"] += 1
                         stats["false_alarms"] += not sc["found_ok"]
@@ -182,6 +187,6 @@ def print_summary(summary: list[dict]):
               f"{s['seconds'] / max(s['pages'], 1):>6.1f}")
     print("-" * 78)
     for s in summary:
-        print(f"{s['engine']} / {s['model']}: step 2 judged "
-              f"{_pct(s['judged_right'], s['pages'])} pages right; "
+        print(f"{s['engine']} / {s['model']}: step 2 kept "
+              f"{_pct(s['judged_right'], s.get('judged_total', 0))} call pages to read; "
               f"date check flagged {s['date_flags']} deadline(s) not on the page")

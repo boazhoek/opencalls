@@ -15,6 +15,7 @@
 #              SITE_REPO_TOKEN  fine-grained token: site repo, Contents read/write
 #              CONTACT_EMAIL    put in the user agent, so sites can reach you
 #              ANTHROPIC_API_KEY (or MISTRAL_API_KEY) for an online model
+#              IMAP_USER, IMAP_PASSWORD, IMAP_FOLDER (optional): the newsletter inbox
 #              SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, DIGEST_FROM, DIGEST_TO
 #                               optional: the weekly email (DIGEST_TO: addresses, comma-separated)
 name: Daily run
@@ -52,6 +53,7 @@ jobs:
       OLLAMA_MODELS: /home/runner/.ollama/models
       DATA_REPO: ${{ vars.DATA_REPO }}
       HAS_SMTP: ${{ secrets.SMTP_HOST != '' }}
+      HAS_INBOX: ${{ secrets.IMAP_USER != '' }}
     steps:
       - name: Get the code
         uses: actions/checkout@v4
@@ -103,6 +105,17 @@ jobs:
 
       - name: Remember when the run started
         run: echo "START=$(date -u +%Y-%m-%dT%H:%M:%S+00:00)" >> "$GITHUB_ENV"
+
+      - name: Read the newsletter inbox
+        if: ${{ !inputs.source && env.HAS_INBOX == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        env:
+          IMAP_HOST: ${{ secrets.IMAP_HOST || 'imap.gmail.com' }}
+          IMAP_USER: ${{ secrets.IMAP_USER }}
+          IMAP_PASSWORD: ${{ secrets.IMAP_PASSWORD }}
+          IMAP_FOLDER: ${{ secrets.IMAP_FOLDER || 'INBOX' }}
+        run: python run.py --db data-repo/opencalls.sqlite inbox
 
       - name: Read the sources (the seven steps)
         timeout-minutes: 300

@@ -71,7 +71,8 @@ MIGRATIONS = {
               "sweep_hash": "TEXT",     # its text then, to skip it when unchanged
               "pinned": "INTEGER",      # your say: 1 always read it, 0 never
               "pinned_at": "TEXT",
-              "via": "TEXT"},           # how it was found: sitemap / page / menu / rss / link
+              "via": "TEXT",            # how it was found: sitemap / page / menu / rss / link
+              "pri": "INTEGER"},        # read order: 2 likely a call, 1 worth a look
     # who an opportunity is for, so the site can sort by fit
     "calls": {"applicant": "TEXT",          # individual / collective / organisation / any
               "years_min": "INTEGER",       # years since graduating, at least

@@ -46,6 +46,9 @@ def pdf_to_text(raw: bytes) -> str:
 
 
 def to_text(raw: bytes, content_type: str, url: str) -> tuple[str, str]:
+    if content_type.lower().startswith("text/plain"):
+        text = raw.decode("utf-8", errors="replace").strip()
+        return text.split("\n", 1)[0][:200], text
     if "pdf" in content_type.lower() or url.lower().endswith(".pdf"):
         return url.rsplit("/", 1)[-1], pdf_to_text(raw)
     return html_to_text(raw)

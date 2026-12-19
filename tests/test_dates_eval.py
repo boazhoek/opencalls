@@ -69,7 +69,8 @@ def test_score_page():
     none = {"expect": "none", "title_contains": "", "deadline": ""}
     assert score_page(none, [], False)["found_ok"] is True
     assert score_page(none, [row], True)["found_ok"] is False      # false alarm
-    assert score_page(none, [row], True)["judge_ok"] is False
+    assert score_page(none, [row], True)["judge_ok"] is None        # keeping a news page is fine
+    assert score_page(g, [row], False)["judge_ok"] is False           # dropping a call page is not
 
 
 def test_evaluate_against_fake_site():
@@ -103,7 +104,7 @@ def test_evaluate_against_fake_site():
                 assert s["calls_found"] == 3 and s["calls_total"] == 3, s
                 assert s["deadline_right"] == 2 and s["deadline_total"] == 3, s  # one wrong on purpose
                 assert s["false_alarms"] == 0 and s["none_total"] == 1, s
-                assert s["judged_right"] == 4, s
+                assert s["judged_right"] == 3 and s["judged_total"] == 3, s   # the 3 call pages kept
             rows = list(csv.DictReader(open(d / "res.csv")))
             assert len(rows) == 4 * len(engines)
             # pages were downloaded once, not once per engine

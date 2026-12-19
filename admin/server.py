@@ -665,6 +665,25 @@ def list_sources(c=Depends(con)):
     return [dict(s, missed=len(missed.get(s["name"], []))) for s in runner.source_health(c).values()]
 
 
+@app.get("/api/sources/suggestions", dependencies=[Depends(auth)])
+def source_suggestions(c=Depends(con)):
+    """Organisations that keep turning up but are not sources yet."""
+    from pipeline import scout
+    return scout.suggestions(c)
+
+
+class DismissIn(BaseModel):
+    host: str
+
+
+@app.post("/api/sources/suggestions/dismiss", dependencies=[Depends(auth)])
+def dismiss_suggestion(d: DismissIn, c=Depends(con)):
+    from pipeline import scout
+    scout.dismiss(c, d.host.strip().lower(), db.now())
+    c.commit()
+    return {"ok": True}
+
+
 @app.get("/api/sources/{name}/coverage", dependencies=[Depends(auth)])
 def source_coverage(name: str, q: str = "", c=Depends(con)):
     """What the program sees of a site: numbers, missed calls, and the pages

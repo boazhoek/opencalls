@@ -92,19 +92,21 @@ def run_source(con, fetcher: Fetcher, source: dict, today: date, log=print) -> d
         (name, cutoff, config.MAX_CLASSIFY_PER_SOURCE)).fetchall()
     if unjudged:
         try:
-            keep = ai.classify([(r["url"], r["title_hint"]) for r in unjudged])
+            keep = ai.classify_tiers([(r["url"], r["title_hint"]) for r in unjudged])
         except (urllib.error.URLError, ai.AIError) as e:
             raise OllamaDown(str(e)) from e
         rescued = 0
         for r in unjudged:
-            yes = r["url"] in keep
-            if not yes and coverage.must_open(r["url"], r["title_hint"], sections):
-                yes, rescued = True, rescued + 1     # the words say "call": open it anyway
-            db.save_page(con, r["url"], relevant=1 if yes else 0)
+            pri = keep.get(r["url"], 0)
+            if coverage.must_open(r["url"], r["title_hint"], sections):
+                rescued += pri == 0            # the words say "call": open it, and first
+                pri = 2
+            db.save_page(con, r["url"], relevant=1 if pri else 0, pri=pri or None)
         stats["rescued"] += rescued
+        likely = sum(1 for v in keep.values() if v == 2)
         stats["judged"] = len(unjudged)
         con.commit()
-        log(f"   AI judged {len(unjudged)} new pages: {len(keep)} look like calls"
+        log(f"   AI judged {len(unjudged)} new pages: {len(keep)} worth opening, {likely} likely calls"
             + (f", {rescued} more opened for their words" if rescued else ""))
 
     recheck = (today - timedelta(days=config.RECHECK_DAYS)).isoformat()
@@ -113,7 +115,7 @@ def run_source(con, fetcher: Fetcher, source: dict, today: date, log=print) -> d
         " content_hash IS NULL"
         " OR (lastmod IS NOT NULL AND lastmod > substr(last_checked,1,10))"
         " OR (lastmod IS NULL AND last_checked < ?))"
-        " ORDER BY lastmod DESC LIMIT ?",
+        " ORDER BY coalesce(pri, 1) DESC, lastmod DESC LIMIT ?",
         (name, recheck, config.MAX_PAGES_PER_SOURCE)).fetchall()
 
     for p in todo:

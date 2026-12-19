@@ -251,7 +251,7 @@ Set-Var $DATA 'SITE_REPO' "$owner/$SITE"
 Set-Secret $CODE 'ANTHROPIC_API_KEY' (Setting 'ANTHROPIC_API_KEY')
 $contact = Setting 'CONTACT'
 if ($contact) { Set-Secret $CODE 'CONTACT_EMAIL' $contact }
-foreach ($m in 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'DIGEST_FROM') {
+foreach ($m in 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASSWORD', 'DIGEST_FROM', 'IMAP_USER', 'IMAP_PASSWORD', 'IMAP_FOLDER') {
     $v = Setting $m
     if ($v) { Set-Secret $CODE $m $v }
 }

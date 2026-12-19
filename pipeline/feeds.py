@@ -101,7 +101,8 @@ def ics_event(c: dict, stamp: str) -> list[str]:
 
 def ics(calls: list[dict], today: date | None = None) -> str:
     today = today or date.today()
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    # the day, not the second: publishing twice in a row must give the same file
+    stamp = f"{today:%Y%m%d}T000000Z"
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Open Calls//Deadlines//EN",
              "CALSCALE:GREGORIAN", f"X-WR-CALNAME:{SITE_NAME} deadlines"]
     for c in calls:

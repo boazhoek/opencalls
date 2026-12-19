@@ -4,9 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Open Calls Admin</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: a working desk. Queue on the left, the call and the page it
    came from side by side on the right, so a decision takes one glance. */
@@ -226,11 +223,210 @@ td .why { font-size: 12px; color: var(--mute); max-width: 26ch; }
 .addtext { position: sticky; top: 0; max-height: calc(100vh - 60px); display: flex; flex-direction: column; }
 .addtextbody { overflow: auto; white-space: pre-wrap; font-size: 13px; line-height: 1.5; background: var(--wash); border-radius: 10px; padding: 12px 14px; }
 @media (max-width: 1100px) { .addpage { grid-template-columns: 1fr; } .addtext { position: static; max-height: 420px; } }
+
+/* ===================================================================
+   GitHub look. Colours, sizes and shapes follow GitHub's own open design
+   system (Primer, MIT licence): dark default, light when the system is light.
+   No GitHub logo or name: it is our admin, dressed in their style.
+   =================================================================== */
+:root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+  --paper: #0d1117;          /* bgColor-default */
+  --wash: #151b23;           /* bgColor-muted */
+  --inset: #010409;          /* bgColor-inset: header and sidebar */
+  --ink: #f0f6fc;            /* fgColor-default */
+  --mute: #9198a1;           /* fgColor-muted */
+  --line: #3d444d;           /* borderColor-default */
+  --line-muted: #3d444db3;   /* borderColor-muted */
+  --accent: #4493f8;         /* fgColor-accent */
+  --focus: #1f6feb;          /* focus outline */
+  --ok: #3fb950; --warn: #d29922; --bad: #f85149;
+  --ok-bg: #238636; --ok-bg-hover: #29903b;      /* primary button */
+  --btn: #212830; --btn-hover: #262c36; --btn-active: #2a313c;
+  --sel: #656c7633;          /* selected list item */
+  --counter: #656c7633;
+  --underline: #f78166;      /* active tab underline */
+  --mark: #bb800966;
+  --shadow: 0 0 0 1px #3d444d, 0 6px 12px -3px #01040966, 0 6px 18px 0 #01040966;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --paper: #ffffff; --wash: #f6f8fa; --inset: #f6f8fa; --ink: #1f2328; --mute: #59636e;
+    --line: #d1d9e0; --line-muted: #d1d9e0b3; --accent: #0969da; --focus: #0969da;
+    --ok: #1a7f37; --warn: #9a6700; --bad: #d1242f;
+    --ok-bg: #1f883d; --ok-bg-hover: #1c8139;
+    --btn: #f6f8fa; --btn-hover: #eff2f5; --btn-active: #e6eaef;
+    --sel: #818b981a; --counter: #818b981f; --underline: #fd8c73; --mark: #fff8c5;
+    --shadow: 0 0 0 1px #d1d9e0, 0 6px 12px -3px #25292e0a, 0 6px 18px 0 #25292e1f;
+    color-scheme: light;
+  }
+}
+body { font: 400 14px/1.5 var(--font); -webkit-font-smoothing: auto; background: var(--paper); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; box-shadow: none; }
+::selection { background: #1f6feb66; }
+
+/* sidebar, like the left column of GitHub's Actions page */
+.side { width: 240px; background: var(--paper); border-right: 1px solid var(--line); padding: 16px; gap: 0; }
+.side .brand { display: flex; align-items: center; gap: 8px; font-size: 16px; color: var(--ink); padding: 2px 8px 14px; margin: 0 0 8px; border-bottom: 1px solid var(--line); }
+.side .brand span { color: var(--mute); font-weight: 400; }
+.side .brand b { font-weight: 600; }
+.tabs { gap: 2px; }
+.tab { position: relative; padding: 0 8px; min-height: 32px; border-radius: 6px; color: var(--ink); font-weight: 400; font-size: 14px; }
+.tab:hover { background: var(--sel); color: var(--ink); }
+.tab[aria-selected="true"] { background: var(--sel); font-weight: 600; }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: -16px; top: calc(50% - 12px); width: 4px; height: 24px; border-radius: 6px; background: var(--focus); }
+@media (max-width: 860px) { .tab[aria-selected="true"]::after { display: none; } }
+.side .group { border-top: 1px solid var(--line); margin-top: 12px; padding: 12px 0 0; gap: 8px; }
+.side .group::before { content: attr(data-title); font-size: 12px; font-weight: 600; color: var(--mute); padding: 0 8px; }
+.side .group:not([data-title])::before { display: none; }
+.side .status { padding: 0 8px; font-size: 12px; }
+.pill { background: var(--counter); color: var(--ink); font-size: 12px; font-weight: 500; line-height: 18px; padding: 0 6px; border-radius: 2em; min-width: 20px; text-align: center; border: 1px solid transparent; }
+.pill.warn { background: #da3633; color: #fff; }
+
+/* buttons: GitHub's default, primary (green) and danger */
+.btn, .btn.light { height: 32px; padding: 0 12px; border-radius: 6px; font-size: 14px; font-weight: 500; line-height: 20px;
+  background: var(--btn); color: var(--ink); border: 1px solid var(--line); box-shadow: none; text-decoration: none; transition: background-color .08s; }
+.btn:hover, .btn.light:hover { background: var(--btn-hover); border-color: var(--line); text-decoration: none; }
+.btn:active, .btn.light:active { background: var(--btn-active); }
+.btn.ok { background: var(--ok-bg); color: #fff; border-color: #ffffff1a; }
+.btn.ok:hover { background: var(--ok-bg-hover); border-color: #ffffff1a; }
+.btn.bad { background: var(--btn); color: var(--bad); border-color: var(--line); }
+.btn.bad:hover { background: #b62324; color: #fff; border-color: #ffffff1a; }
+.btn[disabled], .btn[disabled]:hover { opacity: 1; color: var(--mute); background: var(--btn); border-color: var(--line-muted); cursor: not-allowed; }
+.side .btn { justify-content: flex-start; }
+kbd { font: 11px/16px var(--mono); padding: 0 4px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--wash); color: var(--mute); opacity: 1; margin-left: 2px; }
+.btn.ok kbd { background: transparent; color: #ffffffcc; border-color: #ffffff55; }
+.linkbtn { color: var(--accent); text-decoration: none; font-size: 12px; }
+.linkbtn:hover { color: var(--accent); text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+
+/* form controls */
+.input, .qtools input, select.input { height: 32px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); padding: 0 12px; font-size: 14px; box-shadow: none; }
+textarea.input { padding: 6px 12px; line-height: 20px; }
+.input:focus, .qtools input:focus { border-color: var(--focus); outline: 2px solid var(--focus); outline-offset: -1px; }
+.input::placeholder { color: var(--mute); }
+.fields label, .fitrow label, .fit .lbl, .addform label, .addpage .lbl { font-size: 14px; font-weight: 600; color: var(--ink); gap: 6px; }
+.fields { gap: 16px; }
+
+/* segmented control (To review / Approved / ...) */
+.seg { background: var(--wash); border: 1px solid var(--line); border-radius: 6px; padding: 0; overflow: hidden; }
+.seg button { border-radius: 0; padding: 0 8px; height: 30px; font-size: 13px; font-weight: 500; color: var(--ink); border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { background: var(--btn-hover); }
+.seg button[aria-pressed="true"] { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; border-radius: 6px; }
+
+/* the review list: rows like GitHub's run list */
+.queue { width: 320px; background: var(--paper); }
+.qtools { padding: 16px; gap: 8px; background: var(--paper); }
+.qitem { padding: 12px 16px; border-bottom: 1px solid var(--line-muted); }
+.qitem b { font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.4; }
+.qitem:hover { background: var(--wash); }
+.qitem[aria-current="true"] { background: var(--wash); box-shadow: inset 2px 0 0 var(--underline); }
+.qitem .sub { color: var(--mute); }
+.flag, .why2 { color: var(--warn); }
+
+/* labels and chips: GitHub's rounded outline labels */
+.chip, .kindtag, .tg { font-size: 12px; font-weight: 500; line-height: 18px; padding: 0 7px; border-radius: 2em; border: 1px solid var(--line); background: transparent; color: var(--mute); }
+.chip.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); background: transparent; }
+.chip.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); background: transparent; }
+.chip.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); background: transparent; }
+.tg { padding: 2px 10px; cursor: pointer; color: var(--ink); background: var(--btn); }
+.tg:hover { background: var(--btn-hover); }
+.tg[aria-pressed="true"] { background: color-mix(in srgb, var(--focus) 25%, transparent); border-color: var(--focus); color: var(--ink); }
+
+/* flash messages, like GitHub's banners */
+.notes { background: color-mix(in srgb, var(--warn) 10%, var(--paper)); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); border-radius: 6px; color: var(--ink); font-size: 14px; padding: 12px 16px; }
+.rounds { background: var(--wash); border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; font-size: 14px; }
+.dupes { background: color-mix(in srgb, var(--bad) 8%, var(--paper)); border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent); border-radius: 6px; padding: 12px 16px; font-size: 14px; }
+.fit { border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px 16px; }
+.fit legend { font-size: 14px; font-weight: 600; }
+
+/* the call */
+.form h1, .page h1 { font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: 0; color: var(--ink); }
+.form h1 { margin-bottom: 8px; }
+.formbody { padding: 24px; }
+.actions { background: var(--paper); border-top: 1px solid var(--line); padding: 12px 24px; }
+.menu { border: 0; border-radius: 12px; box-shadow: var(--shadow); background: var(--paper); padding: 8px; }
+.menu b { font-size: 12px; color: var(--mute); padding: 6px 8px; }
+.menu button { border-radius: 6px; padding: 6px 8px; font-size: 14px; color: var(--ink); }
+.menu button:hover, .menu button:focus-visible { background: var(--sel); }
+.toast { background: var(--paper); color: var(--ink); border-radius: 12px; box-shadow: var(--shadow); padding: 12px 16px; font-size: 14px; }
+
+/* the page panel */
+.pagepane { background: var(--paper); border-left: 1px solid var(--line); }
+.framebar { background: var(--wash); border-bottom: 1px solid var(--line); padding: 8px 16px; color: var(--mute); }
+.framebar .linkbtn[aria-pressed="true"] { color: var(--ink); font-weight: 600; text-decoration: none; }
+.textview { background: var(--paper); }
+.pagetext { color: var(--ink); }
+mark { background: var(--mark); color: var(--ink); border-radius: 0; }
+mark.date { box-shadow: inset 0 -2px 0 var(--warn); }
+
+/* sources, runs, finds: tables in a Box */
+.page { padding: 24px 32px 48px; }
+.page .lead { color: var(--mute); }
+.tablewrap { border: 1px solid var(--line); border-radius: 6px; }
+th { background: var(--wash); color: var(--mute); font-size: 12px; font-weight: 600; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+td { padding: 8px 16px; border-bottom: 1px solid var(--line-muted); }
+tbody tr:hover td { background: color-mix(in srgb, var(--wash) 60%, transparent); }
+tr.ghead th { background: var(--wash); }
+tbody + tbody tr.ghead th { border-top: 1px solid var(--line); }
+.gbar { padding: 12px 16px; }
+.gbtn { font-size: 14px; font-weight: 600; color: var(--ink); }
+.gbtn::before { color: var(--mute); }
+.addform { border: 1px solid var(--line); border-radius: 6px; background: var(--wash); padding: 16px; }
+.costs b { font-size: 24px; font-weight: 600; color: var(--ink); }
+.log { font: 12px/20px var(--mono); background: var(--inset); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 16px; }
+.switch { width: 40px; height: 22px; border: 1px solid var(--line); background: var(--wash); }
+.switch::after { top: 2px; left: 2px; width: 16px; height: 16px; background: var(--mute); }
+.switch[aria-checked="true"] { background: var(--ok-bg); border-color: var(--ok-bg); }
+.switch[aria-checked="true"]::after { background: #fff; transform: translateX(18px); }
+.dot.ok { background: var(--ok); } .dot.paused { background: var(--line); }
+tr.covrow > td { background: var(--wash); }
+.cov .plist { background: var(--paper); border-color: var(--line); border-radius: 6px; }
+.cov li { border-bottom-color: var(--line-muted); }
+
+/* add by hand */
+.found button { border-radius: 6px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); }
+.found button:hover { background: var(--wash); }
+.found button[aria-pressed="true"] { border-color: var(--focus); box-shadow: inset 0 0 0 1px var(--focus); }
+.addtextbody { background: var(--wash); border: 1px solid var(--line); border-radius: 6px; }
+.bm { border-top-color: var(--line); }
+.addread summary { color: var(--accent); }
+.nodetail, .qempty { color: var(--mute); }
+.suggest { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 16px; background: var(--paper); }
+.suggest summary { cursor: pointer; padding: 10px 16px; font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.suggest summary .msg { font-weight: 400; font-size: 12px; }
+.suggest ul { list-style: none; margin: 0; padding: 0 16px 8px; }
+.suggest li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line-muted); }
+.suggest li .u small { display: block; color: var(--mute); font-size: 12px; }
+.suggest li .acts { display: flex; gap: 6px; flex: none; }
+.suggest li .btn { height: 28px; font-size: 12px; padding: 0 8px; }
+
+/* second pass */
+.input, .qtools input, select.input, textarea.input { font-weight: 400; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--focus); width: 16px; height: 16px; }
+.seg button { white-space: nowrap; font-size: 12px; padding: 0 6px; }
+.qitem[aria-current="true"] { box-shadow: inset 2px 0 0 var(--focus); }
+.detail { grid-template-columns: minmax(440px, 1fr) minmax(0, 42vw); }
+td .btn { height: 28px; padding: 0 8px; font-size: 12px; }
+td .btn + .btn { margin-left: 4px; }
+td .url, td .url a { color: var(--mute); }
+td .url a:hover { color: var(--accent); }
+.fields label { font-size: 14px; line-height: 20px; }
+.chips { gap: 4px; margin-bottom: 20px; }
+.side { width: 220px; }
+.queue { width: 300px; }
+.actions { gap: 8px; }
 </style>
 </head>
 <body>
 
 <aside class="side" aria-label="Menu">
+  <div class="brand"><span>Open Calls</span> <span>/</span> <b>admin</b></div>
   <nav class="tabs" role="tablist" aria-label="Sections" aria-orientation="vertical">
     <button class="tab" role="tab" id="tab-review" aria-selected="true" aria-controls="view-review">Review <span class="pill" id="cNew">0</span></button>
     <button class="tab" role="tab" id="tab-add" aria-selected="false" aria-controls="view-add">Add by hand</button>
@@ -238,11 +434,11 @@ td .why { font-size: 12px; color: var(--mute); max-width: 26ch; }
     <button class="tab" role="tab" id="tab-finds" aria-selected="false" aria-controls="view-finds">Other finds <span class="pill" id="cFinds" hidden>0</span></button>
     <button class="tab" role="tab" id="tab-runs" aria-selected="false" aria-controls="view-runs">Runs</button>
   </nav>
-  <div class="group">
+  <div class="group" data-title="Reading">
     <button class="btn light" type="button" id="runNow">Run all sources</button>
     <span class="status" id="runState"></span>
   </div>
-  <div class="group">
+  <div class="group" data-title="Website">
     <button class="btn light" type="button" id="getLatest" hidden>Get latest data</button>
     <button class="btn light" type="button" id="publish">Update website</button>
     <a class="btn" href="/" target="_blank" rel="noopener">View website</a>
@@ -328,9 +524,11 @@ td .why { font-size: 12px; color: var(--mute); max-width: 26ch; }
       <div class="framebar"><span id="frameNote">The page</span>
         <button type="button" class="linkbtn" id="frameBack">Back to the call's page</button>
         <button type="button" class="linkbtn" id="textToggle" aria-pressed="false">Text the program read</button>
+        <button type="button" class="linkbtn" id="siteToggle" aria-pressed="false">On our site</button>
         <button type="button" class="linkbtn" id="frameReload">Reload</button>
         <a class="linkbtn" id="frameOpen" href="#" target="_blank" rel="noopener">Open in a new tab</a></div>
       <iframe class="frame" id="frame" title="The original page" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+      <iframe class="frame siteframe" id="siteFrame" title="How this call looks on our website" hidden></iframe>
       <div class="textview" id="textView" hidden><p class="src" id="pSrc"></p><div class="pagetext" id="pText"></div></div>
     </section>
   </div>
@@ -350,6 +548,11 @@ td .why { font-size: 12px; color: var(--mute); max-width: 26ch; }
       <button class="btn" type="submit">Add source</button>
     </form>
     <p class="msg" id="addMsg" aria-live="polite"></p>
+    <details class="suggest" id="sugBox" hidden>
+      <summary>Suggested new sources <span class="pill" id="sugCount">0</span>
+        <span class="msg">organisations that keep turning up in calls and newsletters, but that the program does not read yet</span></summary>
+      <ul id="sugList"></ul>
+    </details>
     <div class="tools">
       <select class="input" id="sgroup" aria-label="Group by">
         <option value="region">Group by region</option><option value="health">Group by health</option><option value="kind">Group by kind</option>
@@ -646,7 +849,8 @@ async function openCall(key) {
   if (![...$("f-type").options].some(o => o.value === c.type)) $("f-type").value = "other";
   $("pSrc").textContent = (c.link || "") + (c.page_checked ? `  (read ${fmtTime(c.page_checked)})` : "");
   loadFrame(c);
-  showText(false);
+  // to review: check against the page first; decided: see it as visitors will
+  setPane(c.review === "New" ? "page" : "site");
   $("pText").innerHTML = c.page_text ? pageHtml(c.page_text, c)
     : `<span class="msg">No page text stored for this call (it came from an import, or was found before page text was kept). Use "Open the page".</span>`;
   $("textView").scrollTop = 0;
@@ -724,14 +928,50 @@ function loadFrame(c, force = false) {
 }
 $("frameReload").addEventListener("click", () => state.call && loadFrame(state.call, true));
 $("frameBack").addEventListener("click", () => state.call && loadFrame(state.call, true));
-/* Switch between the page itself and the text the program read */
-function showText(on) {
-  $("textToggle").setAttribute("aria-pressed", on);
-  $("textView").hidden = !on; $("frame").hidden = on;
-  if (on) { const m = $("pText").querySelector("mark:not(.date)") || $("pText").querySelector("mark");
+/* The right-hand panel shows one of three things: the page itself, the text
+   the program read, or the call as it will look on our website (live). */
+function setPane(mode) {
+  state.pane = mode;
+  $("textToggle").setAttribute("aria-pressed", mode === "text");
+  $("siteToggle").setAttribute("aria-pressed", mode === "site");
+  $("textView").hidden = mode !== "text";
+  $("frame").hidden = mode !== "page";
+  $("siteFrame").hidden = mode !== "site";
+  for (const id of ["frameReload", "frameBack", "frameOpen"]) $(id).hidden = mode === "site";
+  $("frameNote").textContent = mode === "site" ? "How it will look on the website (updates while you type)"
+    : state.call && state.call.link ? "The page itself: " + state.call.link.replace(/^https?:\/\/(www\.)?/, "") : "No link";
+  if (mode === "text") { const m = $("pText").querySelector("mark:not(.date)") || $("pText").querySelector("mark");
             if (m) $("textView").scrollTop = Math.max(0, m.offsetTop - $("textView").offsetTop - 120); }
+  if (mode === "site") sendPreview();
 }
-$("textToggle").addEventListener("click", () => showText($("textToggle").getAttribute("aria-pressed") !== "true"));
+function showText(on) { setPane(on ? "text" : "page"); }
+$("textToggle").addEventListener("click", () => setPane(state.pane === "text" ? "page" : "text"));
+$("siteToggle").addEventListener("click", () => setPane(state.pane === "site" ? "page" : "site"));
+
+/* The call as the form says it is now, in the shape the website reads */
+function previewCall() {
+  const c = { ...state.call };
+  for (const f of FIELDS) { const el = $("f-" + f); if (el) c[f] = el.value; }
+  for (const g of ["fields", "offers"])
+    c[g] = [...document.querySelectorAll(`.tg[data-group="${g}"][aria-pressed="true"]`)].map(b => b.dataset.v);
+  c.type = c.type || "open call";
+  c.reviewed = true;
+  delete c.page_text; delete c.rounds; delete c.duplicates; delete c.reasons;
+  return c;
+}
+let previewTimer = null, siteReady = false;
+function sendPreview() {
+  if (state.pane !== "site" || !state.call) return;
+  const f = $("siteFrame");
+  if (!f.getAttribute("src")) { siteReady = false; f.setAttribute("src", "/?preview=1"); return; }  // sends when ready
+  if (siteReady) f.contentWindow.postMessage({ type: "oc-preview", call: previewCall() }, location.origin);
+}
+window.addEventListener("message", e => {
+  if (e.origin !== location.origin || !e.data) return;
+  if (e.data.type === "oc-preview-ready") { siteReady = true; sendPreview(); }
+});
+$("form").addEventListener("input", () => { clearTimeout(previewTimer); previewTimer = setTimeout(sendPreview, 120); });
+$("form").addEventListener("click", e => { if (e.target.closest(".tg")) setTimeout(sendPreview, 0); });
 
 /* Reject asks why (keys 1-5). The same menu serves the bulk buttons. */
 let menuTarget = null;   // null: this call; {link} or {source}: many
@@ -828,7 +1068,35 @@ document.addEventListener("keydown", e => {
 async function loadSources() {
   state.sources = await api("/api/sources");
   renderSources();
+  loadSuggestions();
 }
+async function loadSuggestions() {
+  let list = [];
+  try { list = await api("/api/sources/suggestions"); } catch (err) { return; }
+  $("sugBox").hidden = !list.length;
+  $("sugCount").textContent = list.length;
+  $("sugList").innerHTML = list.map(s => `<li>
+    <span class="u"><a href="${esc(s.home)}" target="_blank" rel="noopener">${esc(s.host)}</a> <span class="msg">${s.count}×</span>
+      <small>${s.why.map(esc).join(" · ")}${s.examples.length ? " · e.g. " + s.examples.map(t => "“" + esc(t) + "”").join(", ") : ""}</small></span>
+    <span class="acts"><button class="btn light" type="button" data-sug-use="${esc(s.host)}" data-url="${esc(s.url)}">Add as source…</button>
+      <button class="btn light" type="button" data-sug-no="${esc(s.host)}">Not interesting</button></span></li>`).join("");
+}
+$("sugList").addEventListener("click", async e => {
+  const use = e.target.closest("[data-sug-use]"), no = e.target.closest("[data-sug-no]");
+  if (use) {
+    $("a-name").value = use.dataset.sugUse;
+    $("a-url").value = use.dataset.url;
+    $("addMsg").className = "msg";
+    $("addMsg").textContent = "Filled in: give it a proper name and the page where their calls or news are, then Add source.";
+    $("a-name").focus(); $("a-name").select();
+    $("addForm").scrollIntoView({ block: "center" });
+  }
+  if (no) {
+    await api("/api/sources/suggestions/dismiss", { method: "POST", body: { host: no.dataset.sugNo } });
+    toast("Hidden: " + no.dataset.sugNo);
+    loadSuggestions();
+  }
+});
 /* Which province a source belongs to, from its place */
 const PROVINCE = {};
 for (const [prov, towns] of Object.entries({

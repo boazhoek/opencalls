@@ -64,16 +64,16 @@ def test_run_source_nets():
                  B + "/projecten/nieuwe-ronde": html("Nieuwe ronde: open call, deadline: 1 april 2027"),
                  B + "/over-ons/team": html("Open call voor makers: meld je aan vóór 1 februari 2027."),
                  B + "/over-ons/huur": html("Huur onze zaal voor je feest.")}
-        old = (discover.discover, ai.classify, runner.read_items, config.SWEEP_PER_RUN)
+        old = (discover.discover, ai.classify_tiers, runner.read_items, config.SWEEP_PER_RUN)
         discover.discover = lambda *a, **k: found
-        ai.classify = lambda pairs: {B + "/nieuws"}      # the AI only trusts the source page
+        ai.classify_tiers = lambda pairs: {B + "/nieuws": 1}   # the AI only trusts the source page
         runner.read_items = lambda *a, **k: []
         config.SWEEP_PER_RUN = 10
         try:
             f = FakeFetcher(pages)
             stats = runner.run_source(con, f, src, TODAY, log=lambda *_: None)
         finally:
-            discover.discover, ai.classify, runner.read_items, config.SWEEP_PER_RUN = old
+            discover.discover, ai.classify_tiers, runner.read_items, config.SWEEP_PER_RUN = old
         rel = {r["url"]: r["relevant"] for r in con.execute("SELECT url, relevant FROM pages")}
         assert rel[B + "/nieuws/7"] == 1, "call words on the link beat the AI's no"
         assert rel[B + "/nieuws/8"] == 0

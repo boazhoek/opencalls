@@ -37,13 +37,17 @@ def for_source(con, source: str) -> str:
         "SELECT c.title FROM calls c JOIN pages p ON p.url=c.link WHERE p.source=? "
         "AND c.review='Approved' ORDER BY c.updated DESC LIMIT 2", (source,))]
     lines = list(dict.fromkeys(lines))[:MAX_LESSONS]
-    if not lines:
-        return ""
-    out = ["Lessons from the person who checks your results for this website:"] + lines
-    if good:
+    note = con.execute("SELECT notes FROM sources WHERE name=?", (source,)).fetchone()
+    note = (note["notes"] or "").strip() if note else ""
+    out = []
+    if note and not note.startswith("added by hand"):
+        out.append(f"About this website: {note[:300]}")
+    if lines:
+        out += ["Lessons from the person who checks your results for this website:"] + lines
+    if good and (lines or note):
         out.append("Real opportunities from this website looked like: "
                    + "; ".join(f'"{_short(t)}"' for t in good) + ".")
-    return "\n".join(out) + "\n"
+    return "\n".join(out) + "\n" if out else ""
 
 
 def _short(t: str) -> str:

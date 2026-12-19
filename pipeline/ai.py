@@ -16,7 +16,12 @@ from . import config
 
 CLASSIFY_SCHEMA = {
     "type": "object",
-    "properties": {"relevant": {"type": "array", "items": {"type": "integer"}}},
+    "properties": {
+        "relevant": {"type": "array", "items": {"type": "integer"},
+                     "description": "every page worth opening: all but the clearly irrelevant ones"},
+        "likely": {"type": "array", "items": {"type": "integer"},
+                   "description": "of those, the ones probably about something an artist can apply to"},
+    },
     "required": ["relevant"],
 }
 
@@ -69,6 +74,9 @@ ITEM_FIELDS = {
     "ends": {"type": ["string", "null"], "description": "YYYY-MM-DD"},
     "time_text": {"type": ["string", "null"]},
     "summary": {"type": ["string", "null"], "description": "one sentence, own words"},
+    "link": {"type": ["string", "null"],
+             "description": "newsletters only: the web address from the email's link list where "
+                            "this item is described or applied for; null on web pages"},
 }
 READ_SCHEMA = {
     "type": "object",
@@ -87,18 +95,26 @@ EXTRACT_SCHEMA = {
 }
 
 CLASSIFY_PROMPT = """Below is a numbered list of web pages from a Dutch cultural
-organisation: address and (if known) title. Which pages are probably about
-one of these:
+organisation: address and (if known) title. Reading a page is cheap; missing
+an open call is expensive. So:
+
+"relevant": every page that COULD hold one of these, which is nearly all of
+them. Leave out only what is clearly something else: tickets, shop,
+privacy, cookies, contact, login, venue hire, staff bios, press kits,
+archives of years that are past.
 - something an artist or maker can APPLY to: an open call, oproep, grant,
   subsidie, regeling, stipend, residency, prize, commission, pitch, or a
   page that lists such opportunities ("voor makers", "open calls");
 - a current or coming exhibition, opening, festival, talk or other public
   event, or an agenda page that lists them;
 - paid work for artists or art workers (vacatures, opdrachten), or studio
-  or workspace that becomes available (atelier, werkruimte).
-Leave out tickets, shop, privacy, contact, archives of past years and other
-general pages. When in doubt, include it.
-Answer with the numbers only, as JSON: {{"relevant": [..]}}
+  or workspace that becomes available (atelier, werkruimte);
+- news pages and news overviews: calls are often announced as news.
+
+"likely": of the relevant ones, those probably about something to APPLY to.
+These are read first.
+When in doubt, put it in "relevant".
+Answer with the numbers only, as JSON: {{"relevant": [..], "likely": [..]}}
 
 {items}"""
 
@@ -135,6 +151,16 @@ Kinds:
   email, deadline): open call, grant, residency, prize, commission, programme.
   A workshop, course, talk or reading group that you simply sign up for to
   attend is an event, not an opportunity.
+  Dutch pages often say it like this: "open call", "oproep", "we zoeken
+  kunstenaars / makers", "inzenden, aanmelden of solliciteren kan tot / vóór /
+  uiterlijk", "sluitingsdatum", "aanvragen", "indienen", "regeling",
+  "werkbijdrage", "stipendium", "residentie", "prijsvraag", "pitch",
+  "stuur je portfolio / voorstel / plan".
+  NOT an opportunity: signing up to attend something ("meld je aan voor de
+  rondleiding / workshop"), a newsletter sign-up, a call to visitors to
+  vote, a round that is over ("de selectie is bekend", "de winnaars zijn"),
+  a job for office staff with no art in it. A page can hold several
+  opportunities: list each one.
 - exhibition: a show people can visit, with its dates.
 - event: an opening, talk, performance, screening, festival, open studio,
   workshop or other public moment, with its date.
@@ -290,18 +316,25 @@ def _ollama(prompt: str, schema: dict, model: str) -> dict:
         return {}
 
 
-def classify(candidates: list[tuple[str, str | None]]) -> set[str]:
-    """Which of these (url, title) look like calls. Asked in batches."""
-    keep = set()
+def classify_tiers(candidates: list[tuple[str, str | None]]) -> dict[str, int]:
+    """{url: 2 likely a call, 1 worth opening} for the pages worth opening;
+    the clearly irrelevant ones are left out. Asked in batches."""
+    keep: dict[str, int] = {}
     for i in range(0, len(candidates), config.CLASSIFY_BATCH):
         batch = candidates[i:i + config.CLASSIFY_BATCH]
         items = "\n".join(f"{n}. {url}" + (f"  |  {title}" if title else "")
                           for n, (url, title) in enumerate(batch, 1))
         answer = chat(CLASSIFY_PROMPT.format(items=items), CLASSIFY_SCHEMA)
-        for n in answer.get("relevant", []):
+        likely = {n for n in answer.get("likely") or [] if isinstance(n, int)}
+        for n in set(answer.get("relevant") or []) | likely:
             if isinstance(n, int) and 1 <= n <= len(batch):
-                keep.add(batch[n - 1][0])
+                keep[batch[n - 1][0]] = 2 if n in likely else 1
     return keep
+
+
+def classify(candidates: list[tuple[str, str | None]]) -> set[str]:
+    """Which of these (url, title) are worth opening."""
+    return set(classify_tiers(candidates))
 
 
 def extract(url: str, title: str, text: str, today: date | None = None) -> list[dict]:

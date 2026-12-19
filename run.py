@@ -188,6 +188,25 @@ def cmd_digest(args):
     digest.run(con, preview=args.preview)
 
 
+def cmd_inbox(args):
+    """Read the newsletters in the site's mailbox."""
+    from pipeline import inbox
+    if args.check:
+        print(inbox.check_login())
+        return
+    con = db.connect(args.db)
+    inbox.run(con)
+
+
+def cmd_golden(args):
+    """Add your reviewed calls to the test set."""
+    from pipeline import golden
+    con = db.connect(args.db)
+    r = golden.from_reviews(con, args.golden, args.cache)
+    print(f"Test set: {r['call']} call page(s) and {r['none']} trap page(s) added from your reviews; "
+          f"{r['total']} pages in {args.golden}")
+
+
 def cmd_report(args):
     """The review issue's checklist (markdown)."""
     from pipeline import review_issue
@@ -290,8 +309,17 @@ def main(argv=None):
     pb.add_argument("--frontend", default=str(__import__("pathlib").Path(__file__).resolve().parent / "frontend"))
     pb.add_argument("--message", default="Update calls")
     pb.set_defaults(fn=cmd_publish)
+    ib = sub.add_parser("inbox", help="read the newsletters in the site's mailbox (IMAP)")
+    ib.add_argument("--db", default=argparse.SUPPRESS)
+    ib.add_argument("--check", action="store_true", help="only test the sign-in")
+    ib.set_defaults(fn=cmd_inbox)
+    gd = sub.add_parser("golden", help="grow the test set (golden.csv) from your reviews")
+    gd.add_argument("--db", default=argparse.SUPPRESS)
+    gd.add_argument("--golden", default=str(DATA / "golden.csv"))
+    gd.add_argument("--cache", default=str(DATA / "eval_cache"))
+    gd.set_defaults(fn=cmd_golden)
     dg = sub.add_parser("digest", help="send the weekly email of new calls (or --preview it)")
-    dg.add_argument("--db", default=DB_PATH)
+    dg.add_argument("--db", default=argparse.SUPPRESS)
     dg.add_argument("--preview", action="store_true", help="only write it to logs/, send nothing")
     dg.set_defaults(fn=cmd_digest)
     rp = sub.add_parser("report", help="checklist for the review issue")
