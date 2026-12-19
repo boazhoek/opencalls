@@ -397,6 +397,11 @@ tr.covrow > td { background: var(--wash); }
 .bm { border-top-color: var(--line); }
 .addread summary { color: var(--accent); }
 .nodetail, .qempty { color: var(--mute); }
+.budget { min-width: 220px; gap: 4px; }
+.budget b span { font-size: 14px; font-weight: 400; color: var(--mute); }
+.budget .bar { display: block; height: 8px; border-radius: 6px; background: var(--wash); border: 1px solid var(--line); overflow: hidden; }
+.budget .bar i { display: block; height: 100%; background: var(--ok-bg); }
+.budget.near .bar i { background: #d29922; }
 .suggest { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 16px; background: var(--paper); }
 .suggest summary { cursor: pointer; padding: 10px 16px; font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .suggest summary .msg { font-weight: 400; font-size: 12px; }
@@ -1444,7 +1449,11 @@ async function pollRun() {
 async function loadRuns() {
   const data = await api("/api/runs");
   const c = data.cost, tok = x => (x.tokens_in + x.tokens_out).toLocaleString("en-GB");
-  $("costs").innerHTML = [["Today", c.today], ["Last 7 days", c.week], ["All runs", c.all]]
+  const b = c.budget || { spent: 0, limit: 0, share: 0 };
+  $("costs").innerHTML = (b.limit ? `<div class="budget${b.share >= 0.8 ? " near" : ""}"><b>€${b.spent.toFixed(2)} <span>of €${b.limit.toFixed(0)}</span></b>
+      <span class="bar"><i style="width:${Math.min(100, Math.round(b.share * 100))}%"></i></span>
+      <span>${b.reached ? "Limit reached: reading waits until the 1st" : "This month (the limit; counted with a small margin)"}</span></div>` : "")
+    + [["Today", c.today], ["Last 7 days", c.week], ["All runs", c.all]]
     .map(([label, x]) => `<div><b>${money(x.usd)}</b><span>${label} · ${tok(x)} tokens</span></div>`).join("")
     + `<div><b style="font-size:14px;padding-top:6px">${esc(data.model)}</b><span>AI model</span></div>`;
   $("runBody").innerHTML = data.runs.map(r => `<tr><td>${fmtTime(r.finished)}</td><td>${esc(r.source)}</td><td>${r.found ?? 0}</td><td>${r.judged ?? 0}</td>

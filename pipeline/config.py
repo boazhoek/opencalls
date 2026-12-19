@@ -45,6 +45,10 @@ LOG_DIR = ROOT / "logs"         # what the Windows scripts and the admin print
 SITE_URL = _env("SITE_URL", "")   # (env) the public site's address, for links in the feed, calendar and email
 CONTACT = _env("CONTACT", "your-email@example.com")   # (env) sent with every request
 
+# The most reading may cost per calendar month, in euros (env MONTHLY_BUDGET_EUR).
+# At the limit the program stops asking the AI until the 1st; 0 = no limit.
+MONTHLY_BUDGET_EUR = _env("MONTHLY_BUDGET_EUR", 10.0)
+
 # The newsletter inbox (all (env), in data/settings.env or GitHub secrets).
 # A Gmail address with an app password: imap.gmail.com, the address, the
 # 16-letter app password. IMAP_FOLDER: INBOX, or a Gmail label such as Opencalls.

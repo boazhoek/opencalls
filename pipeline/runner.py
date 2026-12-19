@@ -246,7 +246,13 @@ def _run_all(con, sources_csv, only, delay, log) -> list[dict]:
     fetcher = Fetcher(delay=delay)
     today = date.today()
     results = []
+    from . import budget
     for s in sources:
+        if budget.reached(con, today):
+            b = budget.status(con, today)
+            log(f"Monthly limit reached: ${b['spent']:.2f} of {b['limit']:.0f} this month. "
+                f"Reading stops until the 1st; {len(sources) - len(results)} source(s) left for then.")
+            break
         log(f"{s['name']}  {s['url']}")
         started = db.now()
         st, error = {"found": 0, "judged": 0, "opened": 0, "new": 0, "updated": 0, "items_new": 0}, None

@@ -195,6 +195,10 @@ def run(con, today: date | None = None, log=print, connect=None) -> dict:
     if not configured() and connect is None:
         log("No newsletter inbox set up (IMAP_USER / IMAP_PASSWORD): skipped.")
         return {"messages": 0}
+    from . import budget
+    if budget.reached(con, today):
+        log("Newsletter inbox: the monthly limit is reached, so newsletters wait until the 1st.")
+        return {"messages": 0, "limit": True}
     started = db.now()
     box = (connect or _connect)()
     totals = {"messages": 0, "calls": 0, "items": 0}
@@ -208,6 +212,9 @@ def run(con, today: date | None = None, log=print, connect=None) -> dict:
         ids = (data[0] or b"").split()
         log(f"Newsletter inbox: {len(ids)} message(s) since {start.isoformat()}")
         for i in ids:
+            if budget.reached(con, today):
+                log("   monthly limit reached: the rest waits until the 1st")
+                break
             typ, parts = box.fetch(i, "(BODY.PEEK[])")       # PEEK: leaves it unread
             raw = next((p[1] for p in parts if isinstance(p, tuple)), None)
             if not raw:

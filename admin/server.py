@@ -145,9 +145,12 @@ def costs(c) -> dict:
     q = "SELECT coalesce(sum(cost_usd),0), coalesce(sum(tokens_in),0), coalesce(sum(tokens_out),0) FROM runs"
     out = {}
     for name, where in (("today", " WHERE started >= date('now')"),
-                        ("week", " WHERE started >= date('now','-7 day')"), ("all", "")):
+                        ("week", " WHERE started >= date('now','-7 day')"),
+                        ("month", " WHERE started >= date('now','start of month')"), ("all", "")):
         usd, tin, tout = c.execute(q + where).fetchone()
         out[name] = {"usd": round(usd, 4), "tokens_in": tin, "tokens_out": tout}
+    from pipeline import budget
+    out["budget"] = budget.status(c)
     return out
 
 
@@ -262,12 +265,15 @@ class AddReadIn(BaseModel):
 
 
 @app.post("/api/add/read", dependencies=[Depends(auth)])
-def add_read(a: AddReadIn):
+def add_read(a: AddReadIn, c=Depends(con)):
     """Open a page you found (or take pasted text) and let the AI suggest what
     is on it. Nothing is saved yet: you check the suggestion first."""
-    from pipeline import ai, clean, checks
+    from pipeline import ai, clean, checks, budget
     from pipeline.fetch import Fetcher
     global _fetcher
+    if budget.reached(c):
+        raise HTTPException(429, "The monthly limit for reading is reached. Fill in the form yourself, "
+                                     "or raise MONTHLY_BUDGET_EUR in data/settings.env.")
     url, text, title = a.url.strip(), a.text.strip(), ""
     if url and not url.startswith(("http://", "https://")):
         raise HTTPException(400, "The link must start with http:// or https://")
