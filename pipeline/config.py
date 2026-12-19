@@ -10,6 +10,15 @@ import os
 from pathlib import Path
 
 
+# invisible characters that sneak in when an address or key is pasted
+# (byte-order mark, zero-width spaces, no-break spaces)
+_INVISIBLE = dict.fromkeys(map(ord, "\ufeff\u200b\u200c\u200d\u2060\u00a0"), None)
+
+
+def clean_value(v: str) -> str:
+    return v.translate(_INVISIBLE).strip()
+
+
 def _load_settings_file(path: Path | None = None):
     """data/settings.env: KEY=VALUE lines (API keys, the model). Stays on
     your computer: it is never uploaded. Real environment variables win."""
@@ -28,15 +37,6 @@ def _load_settings_file(path: Path | None = None):
 
 
 _load_settings_file()
-
-
-# invisible characters that sneak in when an address or key is pasted
-# (byte-order mark, zero-width spaces, no-break spaces)
-_INVISIBLE = dict.fromkeys(map(ord, "\ufeff\u200b\u200c\u200d\u2060\u00a0"), None)
-
-
-def clean_value(v: str) -> str:
-    return v.translate(_INVISIBLE).strip()
 
 
 def _env(name, default):

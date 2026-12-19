@@ -16,6 +16,16 @@ def main():
     ua = f"X (+mailto:\ufeffa@b.nl)".encode("ascii", "ignore").decode()
     urllib.request.Request("http://example.org", headers={"User-Agent": ua})   # must not raise
     assert config.USER_AGENT.isascii()
+    # importing with a real data/settings.env next to it (the admin crashed on this once)
+    import shutil, subprocess
+    with tempfile.TemporaryDirectory() as d:
+        shutil.copytree(Path(__file__).resolve().parents[1] / "pipeline", Path(d) / "pipeline")
+        (Path(d) / "data").mkdir()
+        (Path(d) / "data" / "settings.env").write_text("CONTACT=\ufeffx@y.nl\n", encoding="utf-8")
+        env = {k: v for k, v in os.environ.items() if k != "CONTACT"}
+        out = subprocess.run([sys.executable, "-c", "from pipeline import config; print(config.CONTACT)"],
+                             cwd=d, env=env, capture_output=True, text=True)
+        assert out.returncode == 0 and out.stdout.strip() == "x@y.nl", out.stderr
     print("all config tests passed")
 
 
