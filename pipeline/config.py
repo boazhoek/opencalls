@@ -60,6 +60,15 @@ CONTACT = _env("CONTACT", "your-email@example.com")   # (env) sent with every re
 # At the limit the program stops asking the AI until the 1st; 0 = no limit.
 MONTHLY_BUDGET_EUR = _env("MONTHLY_BUDGET_EUR", 10.0)
 
+# Search round (zoektocht): Claude searches the web for calls and grants the
+# daily run does not see. Mondays, every ZOEKTOCHT_EVERY_DAYS days, right
+# after the daily run; one round may cost at most ZOEKTOCHT_MAX_USD.
+ZOEKTOCHT_EVERY_DAYS = _env("ZOEKTOCHT_EVERY_DAYS", 14)
+ZOEKTOCHT_MAX_USD = _env("ZOEKTOCHT_MAX_USD", 1.5)
+ZOEKTOCHT_TIMEOUT_SECONDS = 300
+# When the daily run starts on GitHub (the workflow's cron, in UTC): shown in the admin.
+DAILY_RUN_UTC = "05:17"
+
 # The newsletter inbox (all (env), in data/settings.env or GitHub secrets).
 # A Gmail address with an app password: imap.gmail.com, the address, the
 # 16-letter app password. IMAP_FOLDER: INBOX, or a Gmail label such as Opencalls.

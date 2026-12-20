@@ -73,7 +73,8 @@ ITEM_FIELDS = {
     "starts": {"type": ["string", "null"], "description": "YYYY-MM-DD"},
     "ends": {"type": ["string", "null"], "description": "YYYY-MM-DD"},
     "time_text": {"type": ["string", "null"]},
-    "summary": {"type": ["string", "null"], "description": "one sentence, own words"},
+    "summary": {"type": ["string", "null"], "description": "one sentence in Dutch, own words, max 20 words: "
+                                                         "what it is and what you get"},
     "link": {"type": ["string", "null"],
              "description": "newsletters only: the web address from the email's link list where "
                             "this item is described or applied for; null on web pages"},

@@ -208,6 +208,7 @@ def check(call: dict, source: dict, url: str, today: date | None = None,
         "offers": _list(call.get("offers"), ai_offers()),
         "series": series_key(title, organizer),
         "timing": timing_of(s("timing"), deadline, deadline_text, evidence, title),
+        "summary": s("summary")[:240],
     }
 
 

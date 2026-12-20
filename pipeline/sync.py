@@ -29,7 +29,8 @@ from . import db, export
 DB_NAME = "opencalls.sqlite"
 STATE_FILE = ".sync-state.json"
 BACKUP_FILE = ".sync-backup.sqlite"
-OWN_FILES = {DB_NAME, STATE_FILE, BACKUP_FILE, DB_NAME + "-wal", DB_NAME + "-shm"}
+SHEET_FILE = "sheet.json"          # what the Google Sheet shows (pipeline/sheet.py)
+OWN_FILES = {DB_NAME, STATE_FILE, BACKUP_FILE, DB_NAME + "-wal", DB_NAME + "-shm", SHEET_FILE}
 HUMAN_FIELDS = ["title", "organizer", "type", "deadline", "deadline_text", "who_can_apply",
                 "pays_artist", "entry_fee", "place", "link", "notes", "review", "status",
                 "reject_reason", "applicant", "years_min", "years_max", "max_age",
@@ -300,8 +301,10 @@ def sync(repo: Path, role: str = "human", since: str | None = None,
         checkpoint(db_path)
         for name, data in carried.items():
             (repo / name).write_bytes(data)
-        git(repo, "add", DB_NAME, *carried)
-        if not git(repo, "status", "--porcelain", "--", DB_NAME, *carried):
+        # the Google Sheet's content, whenever the data itself changes
+        extra = write_sheet(db_path, repo / SHEET_FILE) if git(repo, "status", "--porcelain", "--", DB_NAME) else []
+        git(repo, "add", DB_NAME, *carried, *extra)
+        if not git(repo, "status", "--porcelain", "--", DB_NAME, *carried, *extra):
             break                                     # nothing new to send
         git(repo, "commit", "--quiet", "-m", message)
         r = subprocess.run(["git", "-C", str(repo), "push", "--quiet", "origin", f"HEAD:{br}"],
@@ -316,6 +319,23 @@ def sync(repo: Path, role: str = "human", since: str | None = None,
     save_state(repo, last_sync=stamp)
     (repo / BACKUP_FILE).unlink(missing_ok=True)
     return {"pulled": pulled, "pushed": pushed, "applied": applied, "last_sync": stamp}
+
+
+def write_sheet(db_path: Path, path: Path) -> list[str]:
+    """The Google Sheet's content, from the merged database. Never stops a sync."""
+    try:
+        from . import sheet
+        con = db.connect(str(db_path))
+        try:
+            sheet.write_json(con, path)
+            con.commit()
+        finally:
+            con.close()
+        checkpoint(db_path)
+        return [path.name]
+    except Exception as e:                       # the sheet is a view: the data matters more
+        print(f"Could not write {path.name}: {e}")
+        return [path.name] if path.exists() else []
 
 
 # ---------------------------------------------------------------- website

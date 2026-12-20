@@ -42,6 +42,12 @@ def cmd_run(args):
     except ValueError as e:
         sys.exit(str(e))
     con = db.connect(args.db)
+    if not args.source:
+        try:                                    # "Wat is het" in the Google Sheet, a few a day
+            from pipeline import sheet
+            sheet.describe_orgs(con)
+        except Exception as e:
+            print(f"Sheet descriptions skipped: {e}")
     n = export.export_csv(con, args.out)
     print(f"\n{n} calls in total, written to {args.out}")
 
@@ -188,6 +194,15 @@ def cmd_digest(args):
     digest.run(con, preview=args.preview)
 
 
+def cmd_zoektocht(args):
+    """Search round: Claude searches the web for calls and grants (every 2 weeks on Monday)."""
+    from pipeline import zoektocht
+    con = db.connect(args.db)
+    zoektocht.import_pending(con)
+    if not args.import_only:
+        zoektocht.run(con, force=args.force)
+
+
 def cmd_inbox(args):
     """Read the newsletters in the site's mailbox."""
     from pipeline import inbox
@@ -309,6 +324,11 @@ def main(argv=None):
     pb.add_argument("--frontend", default=str(__import__("pathlib").Path(__file__).resolve().parent / "frontend"))
     pb.add_argument("--message", default="Update calls")
     pb.set_defaults(fn=cmd_publish)
+    zt = sub.add_parser("zoektocht", help="search round: Claude searches the web for calls and grants")
+    zt.add_argument("--force", action="store_true", help="also when it is not due (not Monday, or too soon)")
+    zt.add_argument("--import-only", action="store_true", help="only import finds from pipeline/zoektocht_finds/")
+    zt.add_argument("--db", default=argparse.SUPPRESS)
+    zt.set_defaults(fn=cmd_zoektocht)
     ib = sub.add_parser("inbox", help="read the newsletters in the site's mailbox (IMAP)")
     ib.add_argument("--db", default=argparse.SUPPRESS)
     ib.add_argument("--check", action="store_true", help="only test the sign-in")

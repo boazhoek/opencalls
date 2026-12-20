@@ -399,6 +399,10 @@ tr.covrow > td { background: var(--wash); }
 .nodetail, .qempty { color: var(--mute); }
 .meter { display: grid; gap: 6px; width: 100%; text-align: left; background: none; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-top: 4px; cursor: pointer; color: var(--mute); font-size: 12px; }
 .meter:hover { background: var(--wash); }
+.nextup { display: grid; gap: 2px; font-size: 12px; color: var(--mute); margin: 6px 0 2px; }
+.nextup b { color: var(--ink); font-weight: 600; }
+.sched td:nth-child(4), .sched td:nth-child(5) { white-space: nowrap; }
+#view-settings .box:first-of-type { max-width: 1180px; }
 .meter b { color: var(--ink); font-weight: 600; }
 .bar { display: block; height: 8px; border-radius: 6px; background: var(--wash); border: 1px solid var(--line); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--ok-bg); border-radius: 6px; }
@@ -501,6 +505,7 @@ tr.covrow > td { background: var(--canvas); }
   <div class="group" data-title="Reading">
     <button class="btn light" type="button" id="runNow">Run all sources</button>
     <span class="status" id="runState"></span>
+    <div class="nextup" id="nextUp" hidden></div>
     <button type="button" class="meter" id="sideMeter" title="What reading cost this month. Click for details." hidden>
       <span class="mtext"><b id="mSpent">€0.00</b> of <span id="mLimit">€10</span> this month</span>
       <span class="bar"><i id="mBar"></i></span>
@@ -757,6 +762,14 @@ tr.covrow > td { background: var(--canvas); }
     <h1>Settings</h1>
     <p class="lead">What reading the websites and newsletters costs, and the most it may cost.</p>
     <section class="box">
+      <div class="boxhead">When the AI reads</div>
+      <div class="boxbody">
+        <p class="msg">Everything runs on GitHub, also when your computer is off. Times are Dutch time.</p>
+        <div class="tablewrap"><table class="sched"><thead><tr><th>What</th><th>Who reads</th><th>When</th><th>Next</th><th>Last time</th><th>Result</th><th>Cost</th></tr></thead>
+          <tbody id="sSched"></tbody></table></div>
+      </div>
+    </section>
+    <section class="box">
       <div class="boxhead">AI costs this month</div>
       <div class="boxbody">
         <div class="bigmeter">
@@ -866,6 +879,7 @@ async function loadSummary() {
     $("cFinds").hidden = !s.items_auto; $("cFinds").textContent = s.items_auto;
     $("runState").textContent = s.running ? "Run in progress…" : (s.last_run ? `Last run ${fmtTime(s.last_run)}` : "No runs yet");
     drawMeter(s.cost && s.cost.budget);
+    drawNext(s.schedule);
     $("runNow").disabled = $("runAll2").disabled = s.running;
   } catch (e) { $("runState").textContent = e.message; }
 }
@@ -1448,9 +1462,30 @@ function drawMeter(b) {
   $("sideMeter").className = "meter " + meterClass(b);
 }
 $("sideMeter").addEventListener("click", () => showTab("settings"));
+/* when the AI reads: the daily run, the search round */
+function whenText(iso) {
+  if (!iso) return "–";
+  const d = new Date(iso), now = new Date(), tom = new Date(now); tom.setDate(now.getDate() + 1);
+  const same = (a, b) => a.toDateString() === b.toDateString();
+  const day = same(d, now) ? "today" : same(d, tom) ? "tomorrow"
+    : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  return iso.length > 10 ? `${day} ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}` : day;
+}
+function drawNext(list) {
+  if (!list) return;
+  const pick = list.filter(r => r.what === "Daily run" || r.what === "Search round");
+  $("nextUp").hidden = false;
+  $("nextUp").innerHTML = pick.map(r => `<span title="${esc(r.who)} · ${esc(r.when)}">${esc(r.what)} · <b>${esc(whenText(r.next))}</b></span>`).join("");
+}
+function drawSchedule(list) {
+  $("sSched").innerHTML = list.map(r => `<tr><td><b>${esc(r.what)}</b></td><td>${esc(r.who)}</td><td>${esc(r.when)}</td>
+    <td>${esc(whenText(r.next))}</td><td>${r.last ? esc(fmtTime(r.last)) : "–"}</td><td>${esc(r.result || "–")}</td>
+    <td>${r.usd == null ? "–" : eur(r.usd)}</td></tr>`).join("");
+}
 async function loadSettings() {
   const s = await api("/api/settings"), b = s.budget;
   drawMeter(b);
+  drawSchedule(s.schedule || []); drawNext(s.schedule);
   $("sSpent").textContent = eur(b.spent);
   $("sOf").textContent = b.limit ? `of €${b.limit.toFixed(0)}` : "(no limit)";
   $("sBar").style.width = Math.min(100, Math.round((b.share || 0) * 100)) + "%";

@@ -55,6 +55,12 @@ def configure(db_path: str | None = None, sources_csv: str | None = None,
         SETTINGS["sources_csv"] = sources_csv
     con = db.connect(SETTINGS["db_path"])
     runner.sync_sources(con, SETTINGS["sources_csv"])
+    if data_dir:                            # the real admin: finds from a search round done by hand into review
+        try:
+            from pipeline import zoektocht
+            zoektocht.import_pending(con, log=lambda m: print(m))
+        except Exception as e:
+            print(f"Could not import search-round finds: {e}")
     con.close()
 
 
@@ -138,6 +144,7 @@ def summary(c=Depends(con)):
         "model": config.OLLAMA_MODEL, "engine": config.EXTRACT_ENGINE,
         "items_auto": c.execute("SELECT count(*) FROM items WHERE review='Auto'").fetchone()[0],
         "cost": costs(c),
+        "schedule": schedule(c),
     }
 
 
@@ -162,7 +169,7 @@ def get_settings(c=Depends(con)):
         "GROUP BY day ORDER BY day", (month,))]
     online = (config.DATA_DIR / "online.txt").exists()
     return {"budget": budget.status(c), "by_source": by_source, "by_day": by_day, "month": month,
-            "model": config.OLLAMA_MODEL, "online": online, "costs": costs(c)}
+            "model": config.OLLAMA_MODEL, "online": online, "costs": costs(c), "schedule": schedule(c)}
 
 
 @app.post("/api/settings", dependencies=[Depends(auth)])
@@ -195,6 +202,61 @@ def save_settings(s: SettingsIn):
         else:
             github = False
     return {"monthly_budget_eur": float(value), "github": github}
+
+
+def schedule(c, now=None) -> list[dict]:
+    """When the AI reads what: the daily run (Haiku reads the sources and the
+    newsletter inbox), the search round (Claude searches the web), the weekly
+    email. Times in Dutch time; the last time each ran, what it found and cost."""
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo
+    from pipeline import zoektocht
+    nl = ZoneInfo("Europe/Amsterdam")
+    now = now or datetime.now(timezone.utc)
+    hh, mm = (int(x) for x in config.DAILY_RUN_UTC.split(":"))
+    nxt = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    if nxt <= now:
+        nxt += timedelta(days=1)
+    special = (zoektocht.SOURCE_NAME, "Newsletter inbox")
+    last_day = c.execute("SELECT max(substr(started,1,10)) FROM runs WHERE source NOT IN (?,?)", special).fetchone()[0]
+    daily = None
+    if last_day:
+        r = c.execute("SELECT min(started), max(finished), count(*), coalesce(sum(new),0), coalesce(sum(cost_usd),0) "
+                      "FROM runs WHERE substr(started,1,10)=? AND source NOT IN (?,?)", (last_day, *special)).fetchone()
+        daily = {"at": r[0], "until": r[1], "result": f"{r[2]} sources read · {r[3]} new", "usd": round(r[4], 4)}
+    inbox = c.execute("SELECT started, new, cost_usd FROM runs WHERE source='Newsletter inbox' "
+                      "ORDER BY started DESC LIMIT 1").fetchone()
+    zt = c.execute("SELECT started, found, new, opened, cost_usd, error FROM runs WHERE source=? "
+                   "ORDER BY started DESC LIMIT 1", (zoektocht.SOURCE_NAME,)).fetchone()
+    nround = zoektocht.next_round(c, now.astimezone(nl).date())
+    zt_at = datetime(nround.year, nround.month, nround.day, hh + 1, 0, tzinfo=timezone.utc)   # about an hour later
+    kind, model = config.provider()
+    model = ("Claude Haiku" if "haiku" in model else "Claude Sonnet" if "sonnet" in model else "Claude Opus"
+             if "opus" in model else model) if kind == "anthropic" else f"{model} (local)"
+    monday = now.astimezone(nl).date()
+    while monday.weekday() != 0 or (monday == now.astimezone(nl).date() and now.astimezone(nl).hour >= 9):
+        monday += timedelta(days=1)
+
+    def loc(dt):
+        return dt.astimezone(nl).isoformat(timespec="minutes")
+    return [
+        {"what": "Daily run", "who": f"{model} reads every source",
+         "when": f"every day at {nxt.astimezone(nl):%H:%M}", "next": loc(nxt),
+         "last": daily and daily["at"], "result": daily and daily["result"], "usd": daily and daily["usd"]},
+        {"what": "Newsletter inbox", "who": f"{model} reads new newsletters",
+         "when": "every day, at the start of the daily run" if config.IMAP_USER or inbox else "not set up (windows\\connect-inbox.bat)",
+         "next": loc(nxt) if config.IMAP_USER or inbox else None,
+         "last": inbox and inbox[0], "result": inbox and f"{inbox[1]} newsletters read", "usd": inbox and inbox[2]},
+        {"what": "Search round", "who": f"{model} searches the web (agents)",
+         "when": ("every Monday" if config.ZOEKTOCHT_EVERY_DAYS <= 7 else
+                  f"every {round(config.ZOEKTOCHT_EVERY_DAYS / 7)} weeks on Monday")
+                 + f", after the daily run · at most ${config.ZOEKTOCHT_MAX_USD:.2f} a round",
+         "next": loc(zt_at),
+         "last": zt and zt[0], "result": zt and (f"{zt[1]} found · {zt[2]} new · {zt[3]} searches" + (f" · error: {zt[5][:60]}" if zt[5] else "")),
+         "usd": zt and zt[4]},
+        {"what": "Weekly email", "who": "no AI", "when": "Mondays, after the daily run (when mail is set up)",
+         "next": monday.isoformat(), "last": None, "result": None, "usd": None},
+    ]
 
 
 def costs(c) -> dict:

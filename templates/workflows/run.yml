@@ -4,6 +4,8 @@
 # Reads every source on GitHub's free machine, saves the results in the
 # PRIVATE data repository, updates the review issue there, refreshes the
 # website in the site repository, and on Mondays sends the weekly email.
+# Every second Monday it also does a search round: Claude searches the web for
+# calls and grants on sites we do not read yet (pipeline/zoektocht.py).
 #
 # Needs (Settings > Secrets and variables > Actions):
 #   variables  DATA_REPO      e.g. boazhoek/opencalls-data
@@ -29,6 +31,11 @@ on:
         description: "Only this source (name as in sources.csv); empty = all"
         required: false
         default: ""
+      zoektocht:
+        description: "Also do a search round now (Claude searches the web for calls and grants)"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -125,6 +132,14 @@ jobs:
         run: |
           python run.py --db data-repo/opencalls.sqlite run --sources data-repo/sources.csv \
             ${SOURCE:+--source "$SOURCE"}
+
+      - name: Search round (every 2 weeks on Monday, or when asked)
+        if: ${{ !inputs.source }}
+        continue-on-error: true
+        timeout-minutes: 45
+        env:
+          FORCE: ${{ inputs.zoektocht && '--force' || '' }}
+        run: python run.py --db data-repo/opencalls.sqlite zoektocht $FORCE
 
       - name: Government publications (KOOP)
         if: ${{ !inputs.source }}
