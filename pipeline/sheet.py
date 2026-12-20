@@ -191,20 +191,35 @@ def short_org(name: str) -> str:
 AMOUNT = re.compile(r"(?:(tot|max\.?|maximaal|t/m|up to)\s*)?€\s?\d[\d.,]*(?:\s?(?:-|–|tot)\s?€?\s?\d[\d.,]*)?", re.I)
 
 
-def short_money(text: str) -> str:
-    """'Kunstprojecten tot €10.000 per aanvraag; ...' -> 'tot € 10.000'."""
+MONEY_WORDS = (("stipendium", "stipend"), ("stipend", "stipend"), ("honorarium", "fee"), ("fee", "fee"),
+               ("lening", "loan"), ("loan", "loan"), ("verblijf", "stay"), ("budget", "budget"), ("atelier", "studio"))
+MONEY_NL = {"stipend": "stipendium", "fee": "honorarium", "loan": "lening", "stay": "verblijf", "budget": "budget", "studio": "atelier"}
+
+
+def money_parts(text: str) -> dict:
+    """{'upto': True, 'amount': '€ 10.000'} or {'word': 'stipend'} or {} - for the sheet and the site."""
     t = (text or "").replace("EUR ", "€").replace("euro", "€")
     m = AMOUNT.search(t)
     if m:
         s = re.sub(r"€\s?", "€ ", m.group(0)).strip().rstrip(",.;")
-        s = re.sub(r"^(max\.?|maximaal|up to)", "tot", s, flags=re.I)
-        return s
+        upto = bool(re.match(r"(tot|max\.?|maximaal|t/m|up to)\b", s, re.I))
+        s = re.sub(r"^(tot|max\.?|maximaal|t/m|up to)\s*", "", s, flags=re.I)
+        return {"upto": upto, "amount": s}
     low = t.lower()
-    for word, label in (("stipendium", "stipendium"), ("honorarium", "honorarium"), ("fee", "honorarium"),
-                        ("lening", "lening"), ("verblijf", "verblijf"), ("budget", "budget"), ("atelier", "atelier")):
+    for word, key in MONEY_WORDS:
         if word in low:
-            return label
-    return short(t, 18) if t else ""
+            return {"word": key}
+    return {}
+
+
+def short_money(text: str) -> str:
+    """'Kunstprojecten tot €10.000 per aanvraag; ...' -> 'tot € 10.000'."""
+    m = money_parts(text)
+    if "amount" in m:
+        return ("tot " if m["upto"] else "") + m["amount"]
+    if "word" in m:
+        return MONEY_NL[m["word"]]
+    return short(text, 18) if text else ""
 
 
 def short_fee(text: str) -> str:
@@ -214,7 +229,30 @@ def short_fee(text: str) -> str:
     return short_money(text) or short(text, 12)
 
 
+WHO_NL = {"orgs": "alleen instellingen", "collectives": "collectieven", "everyone": "iedereen",
+          "students": "ook studenten"}
+
+
+def who_tags(r: dict) -> list:
+    """Who can apply, as short tags: [['starters', 4], ['age', 35], ['from', 'Drenthe'], ...]."""
+    out = []
+    for t in _who_nl(r, raw=True):
+        out.append(t)
+    return out
+
+
 def short_who(r: dict) -> str:
+    tags = _who_nl(r, raw=True)
+    if tags and tags[0][0] == "text":
+        return tags[0][1]
+    words = []
+    for k, v in tags:
+        words.append(WHO_NL.get(k) or {"starters": f"starters ≤ {v} jr" if v else "starters", "age": f"tot {v} jaar",
+                                       "from": f"uit {v}"}.get(k, str(v)))
+    return " · ".join(words) or "–"
+
+
+def _who_nl(r: dict, raw: bool = False) -> list:
     """Who can apply, in a few words, from the fields the reader filled in
     or from the sentence on the page."""
     tags = []
@@ -223,33 +261,34 @@ def short_who(r: dict) -> str:
     orgs = re.search(r"stichting|vereniging|organisatie|instelling", text)
     people = re.search(r"kunstenaar|maker|(?<!geen )individu|particulier|zzp", text)
     if app == "organisation" or (orgs and not people):
-        tags.append("alleen instellingen")
+        tags.append(["orgs", None])
     elif orgs and people:
-        tags.append("iedereen")
+        tags.append(["everyone", None])
     elif app == "collective":
-        tags.append("collectieven")
-    if r.get("years_max") or re.search(r"start|jong talent|beginnend|recent afgestudeerd|debuut|alumni|pas afgestudeerd", text):
-        tags.append(f"starters ≤ {r['years_max']} jr" if r.get("years_max") else "starters")
+        tags.append(["collectives", None])
+    if r.get("years_max") or re.search(r"start|jong talent|beginnend|recent afgestudeerd|debuut|alumni|pas afgestudeerd|emerging", text):
+        tags.append(["starters", r.get("years_max")])
     if r.get("max_age"):
-        tags.append(f"tot {r['max_age']} jaar")
-    elif m := re.search(r"(?:t/m|tot|onder|jonger dan|max\.?)\s*(\d{2})\s*jaar", text):
-        tags.append(f"tot {m.group(1)} jaar")
+        tags.append(["age", r["max_age"]])
+    elif m := re.search(r"(?:t/m|tot|onder|jonger dan|max\.?|under|up to)\s*(\d{2})\s*(?:jaar|years)", text):
+        tags.append(["age", int(m.group(1))])
     if r.get("students_ok") == 1 or "student" in text:
-        tags.append("ook studenten")
+        tags.append(["students", None])
     res = r.get("residence") or ""
     prov = province(res, text) if (res or re.search(r"\b(uit|in|wonend|woonachtig|gevestigd)\b", text)) else ""
     city = re.search(r"\b(haagse|amsterdamse|rotterdamse|haarlemse|arnhemse|nijmeegse|utrechtse|leidse|zwolse)\b", text)
     if city:
-        tags.append("uit " + {"haagse": "Den Haag", "amsterdamse": "Amsterdam", "rotterdamse": "Rotterdam",
+        tags.append(["from", {"haagse": "Den Haag", "amsterdamse": "Amsterdam", "rotterdamse": "Rotterdam",
                               "haarlemse": "Haarlem", "arnhemse": "Arnhem", "nijmeegse": "Nijmegen", "utrechtse": "Utrecht",
-                              "leidse": "Leiden", "zwolse": "Zwolle"}[city.group(1)])
+                              "leidse": "Leiden", "zwolse": "Zwolle"}[city.group(1)]])
     elif prov and prov not in ("Landelijk", "Internationaal"):
-        tags.append(f"uit {prov}")
+        tags.append(["from", prov])
     if not tags:
         if re.search(r"international|iedereen|all artists|wereldwijd", text):
-            return "iedereen"
-        return short(r.get("who_can_apply") or "", 28) or "–"
-    return " · ".join(tags)
+            return [["everyone", None]]
+        txt = short(r.get("who_can_apply") or "", 28)
+        return [["text", txt]] if txt else []
+    return tags
 
 
 def bucket(o: dict) -> str:

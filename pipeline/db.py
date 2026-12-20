@@ -80,6 +80,7 @@ MIGRATIONS = {
               "max_age": "INTEGER",
               "students_ok": "INTEGER",     # 1 / 0 / NULL (not said)
               "residence": "TEXT",          # where you must live or work
+              "checked": "TEXT",            # last time the program saw it on its own page
               "fields": "TEXT",             # comma list: visual arts, design, ...
               "offers": "TEXT",             # comma list: money, exhibition, residency, ...
               "series": "TEXT",             # same call in other years: its rounds
@@ -144,7 +145,7 @@ def save_call(con, call: dict) -> str:
     sends it back to review."""
     old = con.execute("SELECT * FROM calls WHERE key=?", (call["key"],)).fetchone()
     if old is None:
-        call = {**call, "first_seen": now(), "updated": now(), "review": "New"}
+        call = {**call, "first_seen": now(), "updated": now(), "checked": now(), "review": "New"}
         cols = list(call)
         con.execute(f"INSERT INTO calls ({','.join(cols)}) VALUES "
                     f"({','.join('?' * len(cols))})", list(call.values()))
@@ -173,7 +174,11 @@ def save_call(con, call: dict) -> str:
     if merged["found_via"] != old["found_via"]:
         changed = True
     if not changed:
+        if same_page:
+            con.execute("UPDATE calls SET checked=? WHERE key=?", (now(), call["key"]))
         return "same"
+    if same_page:
+        merged["checked"] = now()
     moved = (old["reject_reason"] or "").startswith("moved") if "reject_reason" in old.keys() else False
     if merged["deadline"] != old["deadline"] and old["review"] != "New" and not moved:
         merged["review"] = "New"

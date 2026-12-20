@@ -31,141 +31,181 @@ a { color: inherit; }
 button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 [hidden] { display: none !important; }
-.wrap { max-width: 1488px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
 @media (max-width: 480px) { .wrap { padding-left: 16px; padding-right: 16px; } }
 
 /* ---------- list page, after a desktop directory layout (own name and look) ---------- */
-.top { position: sticky; top: 0; background: var(--paper); z-index: 20; }
-.top .wrap { display: flex; align-items: center; gap: 48px; height: 80px; }
-.logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; }
-.logo .mark { width: 34px; height: 34px; border-radius: 10px; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-size: 14px; letter-spacing: -0.04em; }
-.nav { display: flex; gap: 48px; font-size: 17px; font-weight: 600; }
+.top { position: sticky; top: 0; background: var(--paper); z-index: 22; }
+.banner { position: sticky; top: var(--top-h, 61px); z-index: 21; }
+.stickybar { position: sticky; top: var(--stick, 120px); z-index: 18; background: var(--paper); }
+.totop { position: fixed; right: 26px; bottom: 26px; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--paper); box-shadow: 0 4px 14px rgba(0,0,0,.12); display: grid; place-items: center; cursor: pointer; z-index: 25; }
+.totop:hover { border-color: var(--ink); }
+.top .wrap { display: flex; align-items: center; gap: 38.4px; height: 60.8px; }
+.top { border-bottom: 0.8px solid #ececee; }
+.logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15.2px; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; }
+.logo.blank { width: 113.6px; height: 27.2px; }
+.logo .mark { width: 27.2px; height: 27.2px; border-radius: 8px; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-size: 11.2px; letter-spacing: -0.04em; }
+.nav { display: flex; gap: 38.4px; font-size: 13.6px; font-weight: 600; }
 .nav a { text-decoration: none; color: var(--ink); }
-.nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
+.nav a:hover { text-decoration: underline; text-underline-offset: 4.8px; }
 .spacer { flex: 1; }
-.topright { display: flex; align-items: center; gap: 16px; }
-.lang { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; font-size: 17px; font-weight: 600; cursor: pointer; padding: 8px 10px; }
+.topright { display: flex; align-items: center; gap: 12.8px; }
+.lang { display: inline-flex; align-items: center; gap: 6.4px; border: 0; background: none; font-size: 13.6px; font-weight: 600; cursor: pointer; padding: 6.4px 8px; }
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 45px; padding: 0 20px;
-  border-radius: 6px; border: 1px solid var(--ink); background: var(--ink); color: var(--paper);
-  font-weight: 700; font-size: 17px; cursor: pointer; text-decoration: none; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6.4px; height: 36px; padding: 0 16px;
+  border-radius: 4.8px; border: 0.8px solid var(--ink); background: var(--ink); color: var(--paper);
+  font-weight: 700; font-size: 13.6px; cursor: pointer; text-decoration: none; white-space: nowrap;
 }
 .btn.light { background: var(--paper); color: var(--ink); border-color: var(--line); }
 .btn.light:hover { border-color: var(--ink); }
 .btn[disabled] { opacity: .35; cursor: default; }
-@media (max-width: 1100px) { .nav { gap: 28px; font-size: 16px; } .top .wrap { gap: 28px; } }
-@media (max-width: 860px) { .nav { display: none; } .btn { font-size: 15px; height: 40px; padding: 0 14px; } }
+@media (max-width: 1100px) { .nav { gap: 22.4px; font-size: 12.8px; } .top .wrap { gap: 22.4px; } }
+@media (max-width: 860px) { .nav { display: none; } .btn { font-size: 12px; height: 32px; padding: 0 11.2px; } }
 
 .banner { background: #cfe8fb; }
-.banner .wrap { position: relative; display: flex; justify-content: center; align-items: center; min-height: 74px; font-size: 19px; text-align: center; padding: 10px 64px; }
-.banner a { font-weight: 700; text-underline-offset: 3px; text-decoration-thickness: 2px; }
-.banner .x { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); border: 0; background: none; cursor: pointer; padding: 8px; display: grid; }
+.banner .wrap { position: relative; display: flex; justify-content: center; align-items: center; min-height: 59.2px; font-size: 15.2px; text-align: center; padding: 8px 51.2px; }
+.banner a { font-weight: 700; text-underline-offset: 2.4px; text-decoration-thickness: 1.6px; }
+.banner .x { position: absolute; right: 19.2px; top: 50%; transform: translateY(-50%); border: 0; background: none; cursor: pointer; padding: 6.4px; display: grid; }
 
 /* search */
-.hero { padding: 32px 0 0; }
-h1 { font-size: clamp(28px, 3.4vw, 44px); line-height: 1.1; font-weight: 800; letter-spacing: -0.025em; margin: 8px 0 24px; text-wrap: balance; }
+.hero { padding: 25.6px 0 0; }
+h1 { font-size: clamp(22.4px, 3.4vw, 35.2px); line-height: 1.1; font-weight: 800; letter-spacing: -0.025em; margin: 6.4px 0 19.2px; text-wrap: balance; }
 .searchbox {
-  display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px;
-  padding: 10px 10px 10px 22px; background: var(--paper); box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  display: flex; align-items: center; gap: 9.6px; border: 0.8px solid var(--line); border-radius: 9.6px;
+  padding: 8px 8px 8px 17.6px; background: var(--paper); box-shadow: 0 0.8px 1.6px rgba(0,0,0,.04);
 }
 .searchbox:focus-within { border-color: var(--ink); }
-.searchbox svg { flex: none; color: var(--mute); }
-.searchbox input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 18px; min-width: 0; padding: 10px 0; }
+.searchbox > svg { flex: none; color: #12a1a8; }
+.searchbox input { flex: 1; border: 0; outline: 0; background: transparent; font-size: 14.4px; min-width: 0; padding: 8px 0; }
 .searchbox input::placeholder { color: var(--mute); }
-.searchbox .btn { height: 48px; }
-.helper { margin: 18px 0 0 6px; font-size: 15px; color: var(--mute); }
-.examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0 6px; padding: 0; list-style: none; }
-.examples button { border: 0; background: none; padding: 0 14px 0 0; font-size: 15px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); cursor: pointer; }
+.searchbox .btn { height: 38.4px; }
+.helper { margin: 14.4px 0 0 4.8px; font-size: 12px; color: var(--mute); }
+.examples { display: flex; flex-wrap: wrap; gap: 6.4px; margin: 9.6px 0 0 4.8px; padding: 0; list-style: none; }
+.examples button { border: 0; background: none; padding: 0 11.2px 0 0; font-size: 12px; color: var(--ink); text-decoration: underline; text-underline-offset: 2.4px; text-decoration-color: var(--line); cursor: pointer; }
 .examples button:hover { text-decoration-color: var(--ink); }
 
 /* filters: buttons with a dropdown, toggles, clear on the right */
-.filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 30px 0 20px; border-bottom: 1px solid var(--line); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 24px 0 16px; border-bottom: 0.8px solid var(--line); }
 .fbtn {
-  display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px; border-radius: 6px;
-  border: 1px solid var(--line); background: var(--paper); font-size: 18px; font-weight: 500; cursor: pointer; color: var(--ink);
+  display: inline-flex; align-items: center; gap: 8px; height: 41.6px; padding: 0 16px; border-radius: 4.8px;
+  border: 0.8px solid var(--line); background: var(--paper); font-size: 14.4px; font-weight: 500; cursor: pointer; color: var(--ink);
 }
 .fbtn:hover { border-color: #b9b9bf; }
 .fbtn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.fbtn .cnt { min-width: 26px; height: 26px; border-radius: 50%; background: #1d8cf0; color: #fff; font-size: 14px; font-weight: 600; display: grid; place-items: center; }
+.fbtn .cnt { min-width: 20.8px; height: 20.8px; border-radius: 50%; background: #1d8cf0; color: #fff; font-size: 11.2px; font-weight: 600; display: grid; place-items: center; }
 .dd { position: relative; }
 .pop {
-  position: absolute; top: calc(100% + 8px); left: 0; z-index: 15; min-width: 280px; max-height: 420px; overflow: auto;
-  background: var(--paper); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.12); padding: 10px;
+  position: absolute; top: calc(100% + 6.4px); left: 0; z-index: 15; min-width: 224px; max-height: 336px; overflow: auto;
+  background: var(--paper); border: 0.8px solid var(--line); border-radius: 8px; box-shadow: 0 9.6px 25.6px rgba(0,0,0,.12); padding: 8px;
 }
-.pop label { display: flex; align-items: center; gap: 12px; padding: 10px 10px; border-radius: 6px; cursor: pointer; font-size: 16px; }
+.pop label { display: flex; align-items: center; gap: 9.6px; padding: 8px 8px; border-radius: 4.8px; cursor: pointer; font-size: 12.8px; }
 .pop label:hover { background: var(--wash); }
-.pop input { width: 18px; height: 18px; accent-color: var(--ink); }
-.pop .n { margin-left: auto; color: var(--mute); font-size: 14px; }
-.pop .popfoot { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); margin-top: 6px; padding: 10px 6px 2px; }
-.pop .popfoot button { border: 0; background: none; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 6px; }
-.clearall { margin-left: auto; border: 0; background: none; font-size: 16px; font-weight: 700; cursor: pointer; padding: 8px 4px; }
+.pop input { width: 14.4px; height: 14.4px; accent-color: var(--ink); }
+.pop .n { display: none; }
+.pop input[type=checkbox] { position: absolute; opacity: 0; pointer-events: none; }
+.pop label { position: relative; padding-right: 30px; }
+.pop label:has(input:checked)::after { content: ""; position: absolute; right: 10px; top: 50%; width: 5px; height: 9px;
+  border: solid var(--ink); border-width: 0 2px 2px 0; transform: translateY(-65%) rotate(45deg); }
+.pop .sw { width: 9px; height: 9px; border-radius: 2px; flex: none; padding: 0; }
+.pop .ic { width: 16px; text-align: center; flex: none; }
+.pop .find { width: 100%; border: 0; border-bottom: 1px solid var(--line); padding: 6px 8px 8px; font-size: 12px; outline: 0; margin-bottom: 4px; }
+.dd .fbtn[aria-expanded="true"] { border-color: var(--ink); }
+.dd .fbtn[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.pop .popfoot { display: flex; justify-content: space-between; align-items: center; border-top: 0.8px solid var(--line); margin-top: 4.8px; padding: 8px 4.8px 1.6px; }
+.pop .popfoot button { border: 0; background: none; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 4.8px; }
+.clearall { margin-left: auto; border: 0; background: none; font-size: 12.8px; font-weight: 700; cursor: pointer; padding: 6.4px 3.2px; }
 .clearall:hover { text-decoration: underline; }
-.resultbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 22px 0 8px; flex-wrap: wrap; }
-.count { font-size: 18px; color: var(--mute); }
+.resultbar { display: flex; justify-content: space-between; align-items: center; gap: 9.6px; padding: 17.6px 0 6.4px; flex-wrap: wrap; }
+.count { font-size: 14.4px; color: var(--mute); }
 .count b { color: var(--ink); font-weight: 600; }
-.sort { display: flex; align-items: center; gap: 4px; font-size: 16px; color: var(--mute); }
-.sort select { border: 0; background: transparent; font-size: 16px; font-weight: 600; color: var(--ink); cursor: pointer; padding: 4px; }
+.sort { display: flex; align-items: center; gap: 3.2px; font-size: 12.8px; color: var(--mute); }
+.sort select { border: 0; background: transparent; font-size: 12.8px; font-weight: 600; color: var(--ink); cursor: pointer; padding: 3.2px; }
 
 /* cards: one per row */
-.grid { display: grid; grid-template-columns: 1fr; gap: 20px; padding: 32px 0 24px; }
+.grid { display: grid; grid-template-columns: 1fr; gap: 16px; padding: 25.6px 0 19.2px; }
 .card {
-  display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 22px 40px;
-  border: 1px solid var(--line); border-radius: 12px; padding: 36px 40px 38px; background: var(--paper);
+  display: block;
+  border: 0.8px solid var(--line); border-radius: 9.6px; padding: 30.4px 32px 30.4px; background: var(--paper);
 }
-.card:hover { box-shadow: 0 6px 24px rgba(0,0,0,.06); }
+.card:hover { box-shadow: 0 4.8px 19.2px rgba(0,0,0,.06); }
 .card.closed { background: var(--wash); }
 .card.closed .title { color: var(--mute); }
-.card .title { font-size: 30px; line-height: 1.22; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 14px; text-wrap: balance; }
+.card .title { font-size: 24px; line-height: 1.25; font-weight: 800; letter-spacing: -0.02em; margin: 0; max-width: 800px; text-wrap: balance; }
+.card .by { font-size: 14.4px; color: #6f6f73; margin: 4.8px 0 11.2px; }
+.tagrow { display: flex; align-items: center; flex-wrap: wrap; gap: 6.4px 8px; font-size: 14.4px; }
+.tag, .new { white-space: nowrap; }
+html, body { overflow-x: clip; }
+.tagrow .pl { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 2.4px; cursor: pointer; }
+.tagrow .bar { color: var(--ink); }
+.tagrow .who { color: var(--ink); }
+.tagrow .who.orgs { color: var(--mute); font-style: italic; }
+.new { display: inline-block; font-size: 10.4px; font-weight: 800; letter-spacing: .04em; padding: 4px 6.4px; border-radius: 3.2px; border: 1.2px solid var(--ink); line-height: 1; }
+.card .by a { color: inherit; text-decoration: none; }
+.card .by a:hover { text-decoration: underline; text-underline-offset: 2.4px; color: var(--ink); }
+.card .by .chk { color: #9a9aa0; }
+.card[data-href] { cursor: pointer; }
+.amt { font-size: 13.6px; margin-left: 3.2px; white-space: nowrap; }
+.orgbar { display: flex; justify-content: space-between; align-items: baseline; gap: 12.8px; padding: 20.8px 0 0; }
+.orgbar h2 { font-size: 20.8px; letter-spacing: -0.02em; margin: 0; }
+.orgbar a { font-weight: 700; }
+.free { display: inline-block; background: #3bbd85; color: #fff; font-size: 10.4px; font-weight: 800; letter-spacing: .03em; padding: 4.8px 8px; border-radius: 3.2px; line-height: 1; vertical-align: middle; }
 .title a { text-decoration: none; }
-.title a:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-.tag { display: inline-block; font-size: 15px; font-weight: 700; letter-spacing: .01em; padding: 5px 10px; border-radius: 4px; text-transform: uppercase; color: #1f1f1f; }
+.title a:hover { text-decoration: underline; text-underline-offset: 3.2px; text-decoration-thickness: 1.6px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .01em; padding: 4px 8px; border-radius: 3.2px; text-transform: uppercase; color: #1f1f1f; }
 .tag.t-open { background: #fad6ef; } .tag.t-grant { background: #fff0bf; } .tag.t-residency { background: #d2f2de; }
 .tag.t-prize { background: #e6dcff; } .tag.t-commission { background: #d5e8ff; } .tag.t-programme { background: #ffe2cf; }
-.corg { display: flex; align-items: flex-start; gap: 16px; font-size: 19px; line-height: 1.55; padding-top: 2px; }
-.corg .lg { flex: none; width: 50px; height: 50px; border-radius: 50%; border: 1px solid var(--line); background: #fff;
-  display: grid; place-items: center; font-size: 15px; font-weight: 800; letter-spacing: -0.02em; margin-top: -4px; }
-.cfoot { grid-column: 1 / -1; display: grid; grid-template-columns: 400px 138px minmax(0, 1fr) auto; align-items: end; gap: 24px; margin-top: 14px; }
-.cfoot .lbl { font-size: 15px; color: #9a9aa0; margin-bottom: 6px; }
-.cfoot .v { font-size: 19px; }
+.corg { display: flex; align-items: flex-start; gap: 12.8px; font-size: 15.2px; line-height: 1.55; padding-top: 1.6px; }
+.corg .lg { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0.8px solid var(--line); background: #fff;
+  display: grid; place-items: center; font-size: 12px; font-weight: 800; letter-spacing: -0.02em; margin-top: -4px; }
+.cfoot { display: grid; grid-template-columns: 351.2px 111.2px minmax(0, 1fr) auto; align-items: start; gap: 0; margin-top: 32px; }
+.cfoot .acts { align-self: center; }
+.icons { min-height: 22.4px; align-items: center; }
+.cfoot .lbl { font-size: 12px; color: #9a9aa0; margin-bottom: 4.8px; }
+.cfoot .v { font-size: 15.2px; }
 .cfoot .v.soon { color: var(--ink); }
 .cfoot .v.always { color: var(--ink); }
 .cfoot .soon { color: inherit; }
-.icons { display: flex; gap: 14px; font-size: 24px; line-height: 1; }
+.icons { display: flex; gap: 11.2px; font-size: 19.2px; line-height: 1; }
 .icons span { cursor: default; }
-.icons .none { font-size: 17px; color: var(--mute); }
-.acts { display: flex; gap: 10px; }
-.save { display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 22px; border: 0; border-radius: 6px; background: #f3f3f4; font-size: 17px; font-weight: 700; cursor: pointer; color: var(--ink); }
+.icons .none { font-size: 13.6px; color: var(--mute); }
+.acts { display: flex; gap: 8px; }
+.save { display: inline-flex; align-items: center; gap: 8px; height: 36.8px; padding: 0 17.6px; border: 0; border-radius: 4.8px; background: #f3f3f4; font-size: 13.6px; font-weight: 700; cursor: pointer; color: var(--ink); }
 .save:hover { background: #e9e9eb; }
 .save[aria-pressed="true"] svg { fill: #e5484d; stroke: #e5484d; }
-.see { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px; border-radius: 6px; background: var(--ink); color: var(--paper); font-size: 17px; font-weight: 700; text-decoration: none; }
+.see { display: inline-flex; align-items: center; gap: 6.4px; height: 36.8px; padding: 0 16px; border-radius: 4.8px; background: var(--ink); color: var(--paper); font-size: 13.6px; font-weight: 700; text-decoration: none; }
 .see:hover { opacity: .88; }
 @media (max-width: 1100px) {
-  .card { grid-template-columns: minmax(0, 1fr) 300px; }
-  .cfoot { grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1fr); }
+  .cfoot { grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr); gap: 12.8px; }
   .cfoot .acts { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
-  .card { grid-template-columns: 1fr; padding: 24px; } .card .title { font-size: 23px; }
-  .cfoot { grid-template-columns: 1fr 1fr; } .banner .wrap { font-size: 16px; }
+  .card { padding: 19.2px; } .card .title { font-size: 18.4px; }
+  .cfoot { grid-template-columns: 1fr 1fr; gap: 14.4px 9.6px; } .banner .wrap { font-size: 12.8px; padding: 8px 35.2px 8px 12.8px; }
+  .banner .x { right: 4.8px; }
+  .logo.blank { width: 6.4px; } .top .wrap { gap: 6.4px; } .topright { gap: 4.8px; margin-left: auto; }
+  .lang { font-size: 12px; padding: 4.8px; } .topright .btn { font-size: 11.2px; height: 30.4px; padding: 0 9.6px; }
+  .fbtn { height: 35.2px; font-size: 12px; padding: 0 11.2px; } .filters { gap: 6.4px; }
+  .acts { flex-wrap: wrap; } .save, .see { height: 33.6px; font-size: 12px; }
 }
-.empty { padding: 48px 0; text-align: center; color: var(--mute); }
+.empty { padding: 38.4px 0; text-align: center; color: var(--mute); }
 /* bits the call's own page still uses */
-.avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; color: #fff; letter-spacing: 0.02em; margin-bottom: 14px; }
-.org { font-size: 14px; color: var(--mute); margin-bottom: 14px; }
-.typelabel { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--wash); margin-bottom: 16px; }
-.meta { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: 14px; }
+.avatar { flex: none; width: 35.2px; height: 35.2px; border-radius: 50%; display: grid; place-items: center; font-size: 11.2px; font-weight: 700; color: #fff; letter-spacing: 0.02em; margin-bottom: 11.2px; }
+.org { font-size: 11.2px; color: var(--mute); margin-bottom: 11.2px; }
+.typelabel { align-self: flex-start; font-size: 9.6px; font-weight: 600; padding: 3.2px 8px; border-radius: 799.2px; background: var(--wash); margin-bottom: 12.8px; }
+.meta { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6.4px 12.8px; font-size: 11.2px; }
 .meta dt { color: var(--mute); }
 .meta dd { margin: 0; font-weight: 500; min-width: 0; }
-.badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 4px; }
+.badge { display: inline-block; font-size: 9.6px; font-weight: 700; padding: 1.6px 6.4px; border-radius: 3.2px; }
 .badge.free { color: var(--free); background: color-mix(in srgb, var(--free) 12%, transparent); }
 .badge.fee { background: var(--wash); }
 .soon { color: var(--soon); }
 .always { color: var(--free); font-weight: 600; }
 .muted { color: var(--mute); font-weight: 400; }
-.more { font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.pager { display: flex; justify-content: space-between; align-items: center; padding: 8px 0 56px; }
-.pager .btn { font-size: 16px; }
-.fld .select { appearance: none; height: 40px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); font-weight: 400; justify-self: start; }
+.more { font-weight: 600; font-size: 11.2px; text-decoration: underline; text-underline-offset: 3.2px; text-decoration-thickness: 0.8px; }
+.pager { display: flex; justify-content: space-between; align-items: center; padding: 6.4px 0 44.8px; }
+.pager .btn { font-size: 12.8px; }
+.fld .select { appearance: none; height: 32px; padding: 0 12.8px; border-radius: 4.8px; border: 0.8px solid var(--line); background: var(--paper); font-weight: 400; justify-self: start; }
 
 /* below the list */
 .block { border-top: 1px solid var(--line); padding: 48px 0; }
@@ -218,13 +258,19 @@ h1 { font-size: clamp(28px, 3.4vw, 44px); line-height: 1.1; font-weight: 800; le
 .crumbs a { color: var(--mute); }
 .detail { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 48px; padding: 16px 0 48px; align-items: start; }
 @media (max-width: 900px) { .detail { grid-template-columns: 1fr; gap: 24px; } }
-.detail .orgline { display: flex; align-items: center; gap: 12px; color: var(--mute); font-size: 15px; }
-.detail .orgline .avatar { margin: 0; }
-.detail h1 { margin: 18px 0 14px; }
+.detail .orgline { color: var(--mute); font-size: 15px; }
+.detail .orgline a { color: inherit; text-decoration: none; }
+.detail .orgline a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.detail h1 { margin: 8px 0 6px; font-size: 32px; }
+.detail .lede { font-size: 16px; line-height: 1.45; margin-top: 22px; max-width: 60ch; }
+.detail .whotags { font-weight: 600; margin-bottom: 6px; }
+.detail .meta { font-size: 16px; gap: 12px 18px; }
+.side { border-radius: 12px; padding: 28px; }
+.side .actions .btn { width: 100%; }
 .detail h2 { font-size: 18px; margin: 32px 0 8px; }
 .detail p { margin: 0; max-width: 68ch; }
 .detail blockquote { margin: 0; padding: 14px 18px; background: var(--wash); border-radius: 10px; max-width: 68ch; }
-.side { border: 1px solid var(--line); border-radius: 14px; padding: 24px; position: sticky; top: 88px; display: grid; gap: 18px; }
+.side { border: 1px solid var(--line); border-radius: 12px; padding: 24px; position: sticky; top: 88px; display: grid; gap: 18px; }
 @media (max-width: 900px) { .side { position: static; } }
 .side .big { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
 .side .actions { display: grid; gap: 10px; }
@@ -262,17 +308,24 @@ h1 { font-size: clamp(28px, 3.4vw, 44px); line-height: 1.1; font-weight: 800; le
 @media (max-width: 980px) { .months { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 720px) { .months { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 480px) { .months { grid-template-columns: 1fr; } .month { min-height: 0; } }
-footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 13px; color: var(--mute); }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; align-items: center; }
-footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
-footer a { color: var(--mute); }
+.foot { background: #f4f4f5; padding: 40px 0 24px; font-size: 12px; margin-top: 24px; }
+.fcols { display: grid; grid-template-columns: 170px 170px 170px 1fr; gap: 20px; }
+.fcols h3 { font-size: 14px; margin: 0 0 10px; }
+.fcols ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.fcols a { color: var(--ink); text-decoration: none; }
+.fcols a:hover { text-decoration: underline; }
+.flang { display: flex; gap: 14px; justify-content: flex-end; align-items: flex-start; }
+.flang button { border: 0; background: none; font-size: 12px; cursor: pointer; padding: 0; color: var(--ink); }
+.flang button.on { text-decoration: underline; text-underline-offset: 4px; }
+.fbottom { border-top: 1px solid #dedee2; margin-top: 30px; padding-top: 16px; color: var(--mute); }
+@media (max-width: 760px) { .fcols { grid-template-columns: 1fr 1fr; } .flang { justify-content: flex-start; } }
 </style>
 </head>
 <body>
 
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="#/"><span class="mark" aria-hidden="true">oc</span><span>Open Calls</span></a>
+    <a class="logo blank" href="#/" aria-label="Home"></a>
     <nav class="nav" aria-label="Main">
       <a href="#/" aria-current="page">Opportunities</a>
       <a href="#/year">Year overview</a>
@@ -298,12 +351,14 @@ footer a { color: var(--mute); }
     <label class="searchbox" for="q">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="q" type="search" autocomplete="off" aria-describedby="helper" placeholder="What are you looking for?">
-      <button class="btn" type="button" id="searchBtn">Search</button>
+      <button class="btn light" type="button" id="searchBtn">Search <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </label>
     <p class="helper" id="helper">Describe what you're looking for and we'll find the best matches.</p>
-    <ul class="examples" aria-label="Example searches" id="examples" data-dyn></ul>
+    <ul class="examples" aria-label="Example searches" id="examples" data-dyn hidden></ul>
   </section>
 
+  <div class="listzone">
+  <div class="stickybar" id="stickybar">
   <section class="filters" aria-label="Filters">
     <div class="dd" data-key="type"><button class="fbtn" type="button" aria-expanded="false">Type <span class="cnt" hidden></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="pop" hidden data-dyn></div></div>
     <div class="dd" data-key="field"><button class="fbtn" type="button" aria-expanded="false">Artistic field <span class="cnt" hidden></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="pop" hidden data-dyn></div></div>
@@ -316,6 +371,7 @@ footer a { color: var(--mute); }
     <button class="clearall" type="button" id="reset2">Clear filters</button>
   </section>
 
+  <div class="orgbar" id="orgBar" hidden data-dyn></div>
   <div class="resultbar">
     <div class="count" id="count" aria-live="polite" data-dyn>0 opportunities</div>
     <label class="sort" for="sortBy">Sort:
@@ -327,6 +383,7 @@ footer a { color: var(--mute); }
       </select>
     </label>
   </div>
+  </div>
 
   <section class="grid" id="grid" aria-label="Opportunities" data-dyn></section>
 
@@ -334,6 +391,7 @@ footer a { color: var(--mute); }
     <button class="btn light" type="button" id="prev">Previous</button>
     <button class="btn light" type="button" id="next">Next</button>
   </nav>
+  </div>
 
   <section class="block" id="alwaysOpen" aria-labelledby="aoTitle" hidden>
     <h2 id="aoTitle">Always open</h2>
@@ -451,20 +509,23 @@ footer a { color: var(--mute); }
   <p class="note" id="yearRolling" data-dyn></p>
 </main>
 
-<footer>
+<footer class="foot">
   <div class="wrap">
-    <span id="sourceLine" data-dyn>Open Calls Gelderland</span>
-    <ul>
-      <li><a href="#faq">How it works</a></li>
-      <li><a href="#/submit">Add or correct an opportunity</a></li>
-      <li><a href="#/year">The year at a glance</a></li>
-      <li><a href="#resources">Resources</a></li>
-      <li><a href="deadlines.ics" title="Subscribe in Google Calendar, Apple Calendar or Outlook">All deadlines in your calendar</a></li>
-      <li><a href="feed.xml">RSS feed of new calls</a></li>
-      <li id="subItem" hidden><a id="subLink" href="#">New calls by email, once a week</a></li>
-    </ul>
+    <div class="fcols">
+      <div><h3>For artists</h3><ul>
+        <li><a href="#/">Opportunities</a></li><li><a href="#/year">The year at a glance</a></li>
+        <li><a href="#/saved">Saved</a></li><li><a href="deadlines.ics" title="Subscribe in Google Calendar, Apple Calendar or Outlook">All deadlines in your calendar</a></li>
+        <li><a href="feed.xml">RSS feed of new calls</a></li><li id="subItem" hidden><a id="subLink" href="#">New calls by email, once a week</a></li></ul></div>
+      <div><h3>About</h3><ul>
+        <li><a href="#faq">How it works</a></li><li><a href="#resources">Resources</a></li><li><a href="#faq">Questions</a></li></ul></div>
+      <div><h3>Organisers</h3><ul>
+        <li><a href="#/submit">Add an opportunity</a></li><li><a href="#/submit">Correct or remove a listing</a></li></ul></div>
+      <div class="flang"><button type="button" data-lang="en">English</button><button type="button" data-lang="nl">Nederlands</button></div>
+    </div>
+    <div class="fbottom"><span id="sourceLine" data-dyn>Open Calls</span></div>
   </div>
 </footer>
+<button class="totop" type="button" id="toTop" aria-label="Back to top" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
 
 <script>
 /* Example data: reviewed rows from the first collection run.
@@ -625,6 +686,16 @@ const NL = {
   "Add opportunity": "Kans toevoegen", "Add an opportunity": "Kans toevoegen",
   "Check every call on the organiser's page before applying.": "Controleer elke call op de pagina van de organisator voordat je je aanmeldt.",
   "Describe what you're looking for and we'll find the best matches.": "Beschrijf wat je zoekt, dan zoeken we de beste kansen.",
+  "only for organisations": "alleen voor instellingen", "collectives": "collectieven", "everyone": "iedereen",
+  "students welcome": "ook studenten", "up to {n} years after graduating": "tot {n} jaar na afstuderen",
+  "starting artists": "beginnende kunstenaars", "up to age {n}": "tot {n} jaar", "from {x}": "uit {x}", "up to {x}": "tot {x}",
+  "stipend": "stipendium", "artist fee": "honorarium", "loan": "lening", "stay": "verblijf", "budget": "budget", "studio": "atelier",
+  "checked {d}": "gecontroleerd {d}", "NEW": "NIEUW", "All opportunities from {x}": "Alle kansen van {x}",
+  "All opportunities": "Alle kansen", "Last seen on the organiser's page: {d}.": "Laatst gezien op de pagina van de organisator: {d}.",
+  "Home": "Home",
+  "Rolling deadline": "Doorlopend", "matching “{q}”": "voor “{q}”", "Search artistic field…": "Zoek discipline…",
+  "Search place…": "Zoek plaats…", "Back to top": "Naar boven", "For artists": "Voor kunstenaars", "About": "Over",
+  "Organisers": "Organisatoren", "Correct or remove a listing": "Vermelding aanpassen of weghalen", "Questions": "Vragen",
   "Rewards:": "Vergoeding:", "Fees:": "Kosten:", "FREE": "GRATIS", "Yes": "Ja", "Deadline:": "Deadline:", "See more": "Meer zien", "via {x}": "via {x}",
   "No open round with a deadline matches. See always open and coming back below.": "Geen open ronde met deadline gevonden. Kijk hieronder bij altijd open en komt terug.",
   "No opportunities match.": "Geen kansen gevonden.", "Clear search and filters": "Zoekopdracht en filters wissen",
@@ -690,6 +761,7 @@ function translateStatic() {
   const b = document.getElementById("langBtn");
   b.innerHTML = (LANG === "nl" ? "NL" : "EN") + ' <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   b.setAttribute("aria-label", LANG === "nl" ? "Switch to English" : "Naar Nederlands");
+  document.querySelectorAll("[data-lang]").forEach(x => x.classList.toggle("on", x.dataset.lang === LANG));
 }
 document.getElementById("langBtn").addEventListener("click", () => {
   LANG = LANG === "nl" ? "en" : "nl";
@@ -724,7 +796,7 @@ const PER_PAGE = 12;
 const AVATAR_COLORS = ["#3b5bdb", "#0b7285", "#5f3dc4", "#c2255c", "#2b8a3e", "#e8590c", "#495057"];
 
 const state = { calls: [], q: "", type: [], field: [], place: [], reward: [], free: false, paid: false, rolling: false,
-                showClosed: false, sort: "deadline", page: 1, saved: false };
+                showClosed: false, sort: "deadline", page: 1, saved: false, org: "" };
 
 /* What you get, as small icons (read from the call's own words). */
 const REWARDS = [
@@ -743,6 +815,22 @@ function rewardsOf(c) {
   if ((c.type === "grant" || c.type === "prize") && !got.includes("money")) got.unshift("money");
   return got;
 }
+function whoText(c) {
+  return (c.who || []).map(([k, v]) => ({
+    orgs: t("only for organisations"), collectives: t("collectives"), everyone: t("everyone"), students: t("students welcome"),
+    starters: v ? t("up to {n} years after graduating", { n: v }) : t("starting artists"),
+    age: t("up to age {n}", { n: v }), from: t("from {x}", { x: v }), text: v,
+  }[k] || "")).filter(Boolean).join(" · ");
+}
+function moneyText(c) {
+  const m = c.money || {};
+  if (m.amount) return m.upto ? t("up to {x}", { x: m.amount }) : m.amount;
+  return m.word ? t({ stipend: "stipend", fee: "artist fee", loan: "loan", stay: "stay", budget: "budget", studio: "studio" }[m.word]) : "";
+}
+const cardDate = d => LANG === "nl" ? d.toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" })
+  : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).replace(/^(\w{3})(?!\.)/, m => m === "May" ? m : m + ".");
+const isNewCall = c => c.first_seen && (Date.now() - new Date(c.first_seen)) / 86400000 <= 7;
+const shortDate = s => { const d = new Date(s); return isNaN(d) ? "" : d.toLocaleDateString(LOCALE(), { day: "numeric", month: "short" }); };
 const TAGCLASS = { "open call": "t-open", grant: "t-grant", residency: "t-residency", prize: "t-prize", commission: "t-commission", programme: "t-programme" };
 let SAVED = new Set();
 try { SAVED = new Set(JSON.parse(localStorage.getItem("saved") || "[]")); } catch (e) { /* no storage: saving lasts this visit */ }
@@ -824,6 +912,7 @@ function filtered() {
     if (state.paid && !c.pays_artist) return false;
     if (state.rolling && p.kind !== "rolling") return false;
     if (state.saved && !SAVED.has(slug(c))) return false;
+    if (state.org && c.organizer !== state.org) return false;
     if (!state.showClosed && p.kind === "closed") return false;
     return matches(c, state.q);
   });
@@ -846,18 +935,17 @@ function card(c) {
   const rw = rewardsOf(c);
   const icons = rw.length ? rw.map(k => { const r = REWARDS.find(x => x[0] === k); return `<span title="${esc(t(r[2]))}" role="img" aria-label="${esc(t(r[2]))}">${r[1]}</span>`; }).join("")
     : `<span class="none">${t("Not stated")}</span>`;
-  const dl = p.kind === "rolling" ? `<div class="v always">${t("Rolling")}</div>` : `<div class="v ${p.kind === "soon" ? "soon" : ""}">${countdown(p)}</div>`;
-  let h = 0; for (const ch of c.organizer || "") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const dl = p.kind === "rolling" ? `<div class="v">${t("Rolling deadline")}</div>`
+    : p.dt && p.n !== undefined && p.n > 1 ? `<div class="v">${cardDate(p.dt)}</div>`
+    : `<div class="v">${countdown(p)}</div>`;
   return `
-  <article class="card ${p.kind === "closed" ? "closed" : ""}">
-    <div>
-      <h2 class="title"><a href="${href}">${esc(c.title)}</a></h2>
-      <span class="tag ${TAGCLASS[c.type] || "t-open"}">${typeName(c.type)}</span>
-    </div>
-    <div class="corg"><span class="lg" style="color:${AVATAR_COLORS[h % AVATAR_COLORS.length]}" aria-hidden="true">${esc(initials(c.organizer || "?"))}</span><span>${esc(c.organizer)}</span></div>
+  <article class="card ${p.kind === "closed" ? "closed" : ""}" data-href="${href}">
+    <h2 class="title"><a href="${href}">${esc(c.title)}</a></h2>
+    <div class="by"><a href="#/org/${encodeURIComponent(c.organizer || "")}">${esc(c.organizer)}</a>${c.checked ? ` <span class="chk">· ${t("checked {d}", { d: shortDate(c.checked) })}</span>` : ""}</div>
+    <div class="tagrow"><span class="tag ${TAGCLASS[c.type] || "t-open"}">${typeName(c.type)}</span>${isNewCall(c) ? `<span class="new">${t("NEW")}</span>` : ""}${c.place ? `<span class="bar">|</span><button class="pl" type="button" data-browse="place" data-value="${esc(c.place)}">${esc(c.place)}</button>` : ""}${whoText(c) ? `<span class="bar">|</span><span class="who${(c.who || []).some(w => w[0] === "orgs") ? " orgs" : ""}">${esc(whoText(c))}</span>` : ""}</div>
     <div class="cfoot">
-      <div><div class="lbl">${t("Rewards:")}</div><div class="icons">${icons}</div></div>
-      <div><div class="lbl">${t("Fees:")}</div><div class="v">${isFree(c) ? t("No") : t("Yes")}</div></div>
+      <div><div class="lbl">${t("Rewards:")}</div><div class="icons">${icons}${moneyText(c) ? `<span class="amt">${esc(moneyText(c))}</span>` : ""}</div></div>
+      <div><div class="lbl">${t("Fees:")}</div><div class="v">${isFree(c) ? `<span class="free">${t("FREE")}</span>` : t("Yes")}</div></div>
       <div><div class="lbl">${t("Deadline:")}</div>${dl}</div>
       <div class="acts">
         <button class="save" type="button" data-save="${esc(id)}" aria-pressed="${SAVED.has(id)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-9.3-8.6C1.2 8.6 2.8 5 6.4 5c2 0 3.4 1.1 4.1 2.4h3C14.2 6.1 15.6 5 17.6 5c3.6 0 5.2 3.6 3.7 6.4C19 15.6 12 20 12 20z"/></svg>${SAVED.has(id) ? t("Saved") : t("Save")}</button>
@@ -889,6 +977,7 @@ function render() {
     : `<div class="empty">${rolling.length || back.length ? t("No open round with a deadline matches. See always open and coming back below.") : t("No opportunities match.")} <br><br><button class="btn light" type="button" id="reset">${t("Clear search and filters")}</button></div>`;
   const n = list.length;
   document.getElementById("count").innerHTML = `<b>${n}</b> ${n === 1 ? t("opportunity") : t("opportunities")}` +
+    (state.q ? " " + t("matching “{q}”", { q: esc(state.q) }) : "") +
     (rolling.length ? " · " + t("{n} always open", { n: rolling.length }) : "") + (back.length ? " · " + (back.length === 1 ? t("1 coming back") : t("{n} coming back", { n: back.length })) : "");
   document.getElementById("prev").disabled = state.page <= 1;
   document.getElementById("next").disabled = state.page >= pages;
@@ -910,14 +999,16 @@ function showDetail(c) {
     <nav class="crumbs" aria-label="${t("Breadcrumb")}"><a href="#/">${t("Opportunities")}</a> / ${typeName(c.type)}</nav>
     <div class="detail">
       <article>
-        <div class="orgline">${avatar(c.organizer)}<span>${esc(c.organizer)}</span></div>
         <h1>${esc(c.title)}</h1>
-        <span class="typelabel">${typeName(c.type)}</span>
+        <div class="orgline"><a href="#/org/${encodeURIComponent(c.organizer || "")}">${esc(c.organizer)}</a></div>
+        <div class="tagrow" style="margin-top:16px"><span class="tag ${TAGCLASS[c.type] || "t-open"}">${typeName(c.type)}</span>${isNewCall(c) ? `<span class="new">${t("NEW")}</span>` : ""}${c.place ? `<span class="bar">|</span><span>${esc(c.place)}</span>` : ""}</div>
+        ${c.summary ? `<p class="lede">${esc(c.summary)}</p>` : ""}
         <h2>${t("Who can apply")}</h2>
+        ${whoText(c) ? `<p class="whotags">${esc(whoText(c))}</p>` : ""}
         <p>${c.who_can_apply ? esc(c.who_can_apply) : t("See the organiser's page.")}</p>
         ${c.evidence ? `<h2>${t("What the organiser's page says")}</h2><blockquote>${esc(c.evidence)}</blockquote>` : ""}
         <h2>${t("About this listing")}</h2>
-        <p>${t("Found on {x} and checked by a person. The organiser's page is what counts: read it before you apply.", { x: esc(c.found_via) })}</p>
+        <p>${t("Found on {x} and checked by a person. The organiser's page is what counts: read it before you apply.", { x: esc(c.found_via) })}${c.checked ? " " + t("Last seen on the organiser's page: {d}.", { d: fmtDate(new Date(c.checked)) }) : ""}</p>
       </article>
       <aside class="side" aria-label="${t("Key facts")}">
         <div><div class="muted">${t("Deadline")}</div><div class="big">${when}</div><div>${countdown(p)}</div>
@@ -925,8 +1016,8 @@ function showDetail(c) {
           ${p.kind === "rolling" ? `<div class="muted">${t("No deadline: apply any time")}</div>` : ""}
           ${p.dt && c.deadline_text && p.kind !== "back" ? `<div class="muted">${esc(c.deadline_text)}</div>` : ""}</div>
         <dl class="meta">
-          <dt>${t("Rewards")}</dt><dd>${c.pays_artist ? esc(c.pays_artist) : t("Not stated")}</dd>
-          <dt>${t("Fees")}</dt><dd>${isFree(c) ? `<span class="badge free">${t("FREE")}</span>` : esc(c.entry_fee)}</dd>
+          <dt>${t("Rewards")}</dt><dd>${rewardsOf(c).map(k => `<span title="${esc(t(REWARDS.find(x => x[0] === k)[2]))}">${REWARDS.find(x => x[0] === k)[1]}</span>`).join(" ")} ${c.pays_artist ? esc(c.pays_artist) : rewardsOf(c).length ? "" : t("Not stated")}</dd>
+          <dt>${t("Fees")}</dt><dd>${isFree(c) ? `<span class="free">${t("FREE")}</span>` : esc(c.entry_fee)}</dd>
           <dt>${t("Where")}</dt><dd>${esc(c.place || "Nederland")}</dd>
           <dt>${t("Field")}</dt><dd>${esc(fieldsOf(c).map(f => t(f)).join(", "))}</dd>
         </dl>
@@ -1028,7 +1119,12 @@ function route() {
   } else if (!/^#(faq|resources|faq-add|alwaysOpen)$/.test(location.hash)) {
     const was = list.hidden;
     const saved = location.hash === "#/saved";
-    if (saved !== state.saved) { state.saved = saved; state.page = 1; render(); }
+    const om = location.hash.match(/^#\/org\/(.+)$/), org = om ? decodeURIComponent(om[1]) : "";
+    if (saved !== state.saved || org !== state.org) { state.saved = saved; state.org = org; state.page = 1; render(); if (org || saved) window.scrollTo(0, 0); }
+    const bar = document.getElementById("orgBar");
+    bar.hidden = !org && !saved;
+    bar.innerHTML = org ? `<h2>${t("All opportunities from {x}", { x: esc(org) })}</h2><a href="#/">${t("All opportunities")}</a>`
+      : saved ? `<h2>${t("Saved")}</h2><a href="#/">${t("All opportunities")}</a>` : "";
     list.hidden = false; detail.hidden = true; document.title = "Open Calls Gelderland";
     if (was) window.scrollTo(0, listScroll);
   } else {
@@ -1053,6 +1149,8 @@ document.addEventListener("click", e => {
     ["fFree", "fPaid", "fRolling", "fClosed"].forEach(id => document.getElementById(id).setAttribute("aria-pressed", "false"));
     fillPops(); render(); return;
   }
+  const cardEl = t.closest(".card[data-href]");
+  if (cardEl && !t.closest("a, button")) { location.hash = cardEl.dataset.href; return; }
   const sv = t.closest("[data-save]");
   if (sv) {
     const id = sv.dataset.save;
@@ -1083,12 +1181,32 @@ document.addEventListener("change", e => {
   state[key] = [...box.closest(".pop").querySelectorAll("input:checked")].map(x => x.value);
   state.page = 1; render();
 });
+document.addEventListener("input", e => {
+  if (!e.target.matches("[data-find]")) return;
+  const q = e.target.value.toLowerCase();
+  e.target.closest(".pop").querySelectorAll("label").forEach(l => { l.hidden = q && !l.textContent.toLowerCase().includes(q); });
+});
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".pop").forEach(p => p.hidden = true); });
+/* the fixed top block: the cards scroll under the menu, banner, filters and count */
+function measureTop() {
+  const top = document.querySelector(".top").offsetHeight, ban = document.getElementById("banner");
+  const bh = ban.hidden ? 0 : ban.offsetHeight;
+  document.documentElement.style.setProperty("--top-h", top + "px");
+  document.documentElement.style.setProperty("--stick", (top + bh) + "px");
+}
+addEventListener("resize", measureTop);
+addEventListener("scroll", () => { document.getElementById("toTop").hidden = scrollY < 700; }, { passive: true });
+document.getElementById("toTop").addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-lang]");
+  if (b && b.dataset.lang !== LANG) document.getElementById("langBtn").click();
+});
 document.getElementById("bannerX").addEventListener("click", () => {
-  document.getElementById("banner").hidden = true;
+  document.getElementById("banner").hidden = true; measureTop();
   try { sessionStorage.setItem("bannerClosed", "1"); } catch (e) {}
 });
 try { if (sessionStorage.getItem("bannerClosed")) document.getElementById("banner").hidden = true; } catch (e) {}
+measureTop();
 const q = document.getElementById("q");
 q.addEventListener("input", () => { state.q = q.value.trim(); state.page = 1; render(); });
 q.addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("count").scrollIntoView({ behavior: "smooth", block: "center" }); });
@@ -1133,9 +1251,11 @@ let POPS = { type: [], field: [], reward: [], place: [] };
 function fillPops() {
   document.querySelectorAll(".dd").forEach(dd => {
     const key = dd.dataset.key;
-    dd.querySelector(".pop").innerHTML = POPS[key].map(([v, label, n]) =>
-      `<label><input type="checkbox" value="${esc(v)}"${state[key].includes(v) ? " checked" : ""}> ${esc(label)} <span class="n">${n}</span></label>`).join("")
-      + `<div class="popfoot"><button type="button" data-clear="${key}">${t("Clear")}</button><span class="n">${t("Applies right away")}</span></div>`;
+    const lead = v => key === "type" ? `<span class="sw tag ${TAGCLASS[v] || "t-open"}"></span>`
+      : key === "reward" ? `<span class="ic">${(REWARDS.find(x => x[0] === v) || [])[1] || ""}</span>` : "";
+    const find = POPS[key].length > 8 ? `<input class="find" type="search" placeholder="${esc(t(key === "field" ? "Search artistic field…" : "Search place…"))}" data-find>` : "";
+    dd.querySelector(".pop").innerHTML = find + POPS[key].map(([v, label, n]) =>
+      `<label><input type="checkbox" value="${esc(v)}"${state[key].includes(v) ? " checked" : ""}>${lead(v)}${esc(key === "reward" ? label.replace(/^\S+\s+/, "") : label)} <span class="n">${n}</span></label>`).join("");
   });
 }
 

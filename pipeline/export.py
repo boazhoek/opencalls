@@ -71,7 +71,7 @@ def export_json(con, path: str, include_new: bool = False) -> int:
     rows = con.execute(
         f"SELECT * FROM calls WHERE review IN ({','.join('?' * len(reviews))}) "
         "ORDER BY deadline='', deadline", reviews).fetchall()
-    from . import db
+    from . import db, sheet
 
     # rounds of the same call: when a new round is known, the old one is left out
     today = date.today()
@@ -104,6 +104,9 @@ def export_json(con, path: str, include_new: bool = False) -> int:
         "fields": [f for f in (r["fields"] or "").split(", ") if f],
         "offers": [o for o in (r["offers"] or "").split(", ") if o],
         "series": r["series"] or "", "first_seen": r["first_seen"],
+        "summary": (r["summary"] if "summary" in r.keys() else "") or "",
+        "checked": (r["checked"] if "checked" in r.keys() else "") or r["updated"] or r["first_seen"],
+        "who": sheet.who_tags(dict(r)), "money": sheet.money_parts(r["pays_artist"] or ""),
         **dict(zip(("timing", "expected"), timing_info(r, len(series.get(r["series"], [])) or 1, today))),
     } for r in rows]
     with open(path, "w", encoding="utf-8") as f:
