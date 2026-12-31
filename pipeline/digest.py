@@ -26,7 +26,7 @@ def _table(con):
 def subscribers(path: Path = SUBSCRIBERS) -> list[str]:
     """data/subscribers.txt, or DIGEST_TO (comma-separated) when it runs on GitHub."""
     import os
-    lines = os.environ.get("DIGEST_TO", "").replace(",", "\n").splitlines()
+    lines = config.clean_value(os.environ.get("DIGEST_TO", "")).replace(",", "\n").splitlines()
     if Path(path).exists():
         lines += Path(path).read_text(encoding="utf-8").splitlines()
     out = []

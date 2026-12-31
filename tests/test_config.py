@@ -16,6 +16,28 @@ def main():
     ua = f"X (+mailto:\ufeffa@b.nl)".encode("ascii", "ignore").decode()
     urllib.request.Request("http://example.org", headers={"User-Agent": ua})   # must not raise
     assert config.USER_AGENT.isascii()
+    # the key as GitHub stored it from 20 to 31 December: every question failed on it
+    os.environ["ANTHROPIC_API_KEY"] = "\ufeffsk-ant-test\u200b\n"
+    key = config.api_key("anthropic")
+    del os.environ["ANTHROPIC_API_KEY"]
+    assert key == "sk-ant-test"
+    key.encode("latin-1")
+    # a run in which most sources fail ends red, so GitHub sends an email
+    import argparse, run
+    from pipeline import runner
+    real = runner.run_all
+    with tempfile.TemporaryDirectory() as d:
+        a = argparse.Namespace(db=str(Path(d) / "t.sqlite"), sources=None, source="x", delay=0, out=str(Path(d) / "o.csv"))
+        for errors, red in ((["e"] * 34 + [None] * 2, True), (["e"] * 3 + [None] * 30, False), ([None] * 5, False)):
+            runner.run_all = lambda *_, **__: [{"source": "S", "error": e} for e in errors]
+            try:
+                run.cmd_run(a)
+                ended = False
+            except SystemExit as e:
+                ended = "sources failed" in str(e)
+            assert ended == red, (errors, ended)
+            assert Path(a.out).exists(), "the results are saved first"
+    runner.run_all = real
     # importing with a real data/settings.env next to it (the admin crashed on this once)
     import shutil, subprocess
     with tempfile.TemporaryDirectory() as d:

@@ -147,5 +147,24 @@
  "https://werktuigppo.nl/": {
   "residence": "",
   "note": "criteria staan op de site"
+ },
+ "https://www.gelderland.nl/subsidies/biodiversiteit-en-landschap": {
+  "residence": "Gelderland",
+  "only_for": "natuur- en landschapsprojecten"
+ },
+ "https://plaatsmaken.nl/nl-nl/page/productiehuis-werkplaatsen": {
+  "residence": "",
+  "only_for": "wie een ruimte wil huren"
+ },
+ "https://www.cultuur-ondernemen.nl/diensten/mentoring-voor-zakelijk-leiders": {
+  "residence": "",
+  "only_for": "zakelijk leiders en hun mentoring"
+ },
+ "https://zoek.officielebekendmakingen.nl/gmb-2026-18660.html": {
+  "residence": "Arnhem"
+ },
+ "https://www.stimuleringsfonds.nl/zoek": {
+  "residence": "",
+  "note": "overzichtspagina, geen losse oproep"
  }
 }

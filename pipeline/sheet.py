@@ -597,62 +597,73 @@ def tab_lijsten() -> Tab:
 
 
 # ---------------------------------------------------------------- tab 4: the data behind "Voor mij"
-# "Voor mij" itself is made in the sheet and never repainted: your answers and
-# your own list are in it. The formulas here compare every call with them.
-MIJ = ["Kan ik?", "Waarom", "Deadline", "Soort", "Wat", "Instelling", "Vergoeding", "Kort", "Provincie", "Mijn lijst",
-       "Link", "Wonen of werken in", "Alleen voor", "Jaren vanaf", "Jaren t/m", "Leeftijd t/m", "Alumni van", "Let op",
-       "Status", "Voor wie", "Waarom niet", "Uitzoeken"]
+# "Voor mij" itself is made in the sheet and never repainted: one fixed row per
+# call, found by its key, with your own Stand and Notitie next to it. The
+# formulas here compare every call with the hidden tab "Mijn gegevens".
+MIJ = ["Kan ik?", "Deadline", "Nog", "Soort", "Wat", "Instelling", "Vergoeding", "Voorwaarden", "Kort", "Sleutel",
+       "Link", "Volgorde", "Wonen of werken in", "Alleen voor", "Jaren vanaf", "Jaren t/m", "Leeftijd t/m", "Alumni van",
+       "Let op", "Status", "Voor wie", "Provincie", "Waarom niet", "Uitzoeken"]
 MIJ_TAB = "Voor mij data"
+# where your answers are on "Mijn gegevens"
+ME = {"town": "$C$3", "province": "$C$4", "work": "$C$5", "work_province": "$C$6", "school": "$C$7", "years": "$C$8",
+      "age": "$C$9"}
 
 
 def mij_formulas(n: int, sep: str = ",") -> dict[int, str]:
     """Row n (as the sheet counts) of the formula columns."""
-    me = lambda c: f"'Voor mij'!$C${c}"            # 4 town, 5 province, 6 second town, 7 school, 8 years, 9 age
-    places = f'"(?i)(^|, )("&TEXTJOIN("|",TRUE,{me(4)},{me(5)},{me(6)},"Nederland")&")(,|$)"'
-    no = (f'=TEXTJOIN(" · ",TRUE,IF(M{n}<>"","alleen voor "&M{n},""),'
-          f'IF(OR(L{n}="",L{n}="?"),"",IF(REGEXMATCH(L{n},{places}),"","alleen voor "&L{n})),'
-          f'IF(OR(N{n}="",{me(8)}=""),"",IF({me(8)}<N{n},"minstens "&N{n}&" jaar praktijk","")),'
-          f'IF(OR(O{n}="",{me(8)}=""),"",IF({me(8)}>O{n},"hoogstens "&O{n}&" jaar praktijk","")),'
-          f'IF(OR(P{n}="",{me(9)}=""),"",IF({me(9)}>P{n},"tot en met "&P{n}&" jaar","")),'
-          f'IF(OR(Q{n}="",{me(7)}=""),"",IF(REGEXMATCH(Q{n},"(?i)"&{me(7)}),"","alumni van "&Q{n})))')
-    ask = (f'=TEXTJOIN(" · ",TRUE,IF(L{n}="?","woonplaatseis onbekend",""),'
-           f'IF(AND({me(8)}="",N{n}&O{n}<>""),"praktijk: "&IF(N{n}="","tot "&O{n},IF(O{n}="","vanaf "&N{n},N{n}&" tot "&O{n}))&" jaar",""),'
-           f'IF(AND({me(9)}="",P{n}<>""),"leeftijd t/m "&P{n},""),'
-           f'IF(AND({me(7)}="",Q{n}<>""),"alumni van "&Q{n},""),R{n})')
-    out = {0: f'=IF(U{n}<>"","Nee",IF(V{n}<>"","Uitzoeken","Ja"))', 1: f'=IF(U{n}<>"",U{n},V{n})',
-           9: f"=IFERROR(VLOOKUP(E{n},'Voor mij'!$N$12:$O$200,2,FALSE),\"\")", 20: no, 21: ask}
+    me = {k: f"'Mijn gegevens'!{v}" for k, v in ME.items()}
+    years, age, school = me["years"], me["age"], me["school"]
+    places = f'"(?i)(^|, )("&TEXTJOIN("|",TRUE,{me["town"]},{me["province"]},{me["work"]},{me["work_province"]},"Nederland")&")(,|$)"'
+    no = (f'=TEXTJOIN(" · ",TRUE,IF(N{n}<>"","Alleen voor "&N{n},""),'
+          f'IF(OR(M{n}="",M{n}="?"),"",IF(REGEXMATCH(M{n},{places}),"","Je woont of werkt niet in "&M{n})),'
+          f'IF(OR(O{n}="",{years}=""),"",IF({years}<O{n},"Vraagt minstens "&O{n}&" jaar praktijk, jij hebt "&{years},"")),'
+          f'IF(OR(P{n}="",{years}=""),"",IF({years}>P{n},"Hoogstens "&P{n}&" jaar praktijk, jij hebt "&{years},"")),'
+          f'IF(OR(Q{n}="",{age}=""),"",IF({age}>Q{n},"Tot en met "&Q{n}&" jaar, jij bent "&{age},"")),'
+          f'IF(OR(R{n}="",{school}=""),"",IF(REGEXMATCH(R{n},"(?i)"&{school}),"","Alleen oud-studenten van "&R{n}&", jij deed "&{school})))')
+    ask = (f'=TEXTJOIN(" · ",TRUE,IF(M{n}="?","moet je er wonen of werken? Staat niet duidelijk vermeld",""),'
+           f'IF(AND({years}="",O{n}&P{n}<>""),"praktijk: "&IF(O{n}="","tot "&P{n},IF(P{n}="","vanaf "&O{n},O{n}&" tot "&P{n}))&" jaar",""),'
+           f'IF(AND({age}="",Q{n}<>""),"leeftijd t/m "&Q{n},""),'
+           f'IF(AND({school}="",R{n}<>""),"oud-studenten van "&R{n},""),S{n})')
+    out = {0: f'=IF(W{n}<>"","Nee",IF(X{n}<>"","Uitzoeken","Ja"))',
+           2: f'=IF(ISNUMBER(B{n}),B{n}-TODAY(),"")',
+           7: f'=IF(W{n}<>"",W{n},IF(X{n}<>"","Check: "&X{n},U{n}))',
+           11: f'=IF(A{n}="Ja",1,IF(A{n}="Uitzoeken",2,3))', 22: no, 23: ask}
     if sep != ",":              # a Dutch sheet wants ; between arguments, outside quotes only
         out = {k: "".join(p if i % 2 else p.replace(",", sep) for i, p in enumerate(re.split(r'("[^"]*")', f)))
                for k, f in out.items()}
     return out
 
 
-def mij_row(o: dict, rules: dict) -> list:
+def mij_row(o: dict, rules: dict, key: str = "") -> list:
     """The plain columns of one call (the formula columns stay empty)."""
     b = lambda v: "" if v is None else v
-    return ["", "", date_cell(o["d"]) if o["d"] else "doorlopend" if o["rolling"] else "onbekend", o["soort"],
-            o["wat"], o["inst"], short_money(o["verg"]) or "", o["sam"], o["prov"], "", o["link"],
-            rules["residence"], "instellingen" if rules["orgs_only"] else "", b(rules["years_min"]), b(rules["years_max"]),
-            b(rules["max_age"]), rules["alumni_of"], rules["note"], o["status"], o["voor"], "", ""]
+    return ["", date_cell(o["d"]) if o["d"] else "doorlopend" if o["rolling"] else "onbekend", "", o["soort"],
+            o["wat"], short_org(o["inst"]), short_money(o["verg"]) or "", "", o["sam"], key, o["link"], "",
+            rules["residence"], rules["only_for"] or ("instellingen" if rules["orgs_only"] else ""),
+            b(rules["years_min"]), b(rules["years_max"]), b(rules["max_age"]), rules["alumni_of"], rules["note"],
+            o["status"], o["voor"], o["prov"], "", ""]
 
 
 def tab_mij_data(con, today: date) -> Tab:
     from . import rules
-    t = Tab(MIJ_TAB, [80, 220, 80, 80, 260, 170, 110, 260, 100, 80, 200, 200, 90, 70, 70, 70, 110, 220, 100, 260, 220, 220])
+    t = Tab(MIJ_TAB, [80, 80, 50, 80, 260, 170, 110, 260, 260, 80, 200, 60, 200, 110, 70, 70, 70, 110, 220, 100, 260,
+                      100, 220, 220])
     for c, h in enumerate(MIJ):
         t.put(0, c, h, bold=True)
-    by_link = {}
-    for r in con.execute("SELECT * FROM calls WHERE review IN ('New','Approved')"):
-        by_link[(r["link"] or "", r["title"] or "")] = rules.of(dict(r))
-    opps = [o for o in _opps(con, today) if o["status"] in ("Te beoordelen", "Op de website")]
+    # what you moved to "news" is off the website, but it can still be something for you
+    keep = "(review IN ('New','Approved') OR (review='Rejected' AND reject_reason='moved to news'))"
+    by_call = {(r["link"] or "", r["title"] or ""): (rules.of(dict(r)), r["key"])
+               for r in con.execute(f"SELECT * FROM calls WHERE {keep}")}
+    opps = [o for o in _opps(con, today) if (o["link"], o["titel"]) in by_call and o["status"] != "Verlopen"
+            and not (o["status"] == "Afgewezen" and by_call[(o["link"], o["titel"])][0]["residence"] == "?")
+            and not (o["d"] and o["d"] < today)]
     opps.sort(key=lambda o: (o["d"] is None, o["d"] or date.max, o["inst"].lower()))
     for i, o in enumerate(opps):
-        got = by_link.get((o["link"], o["titel"])) or rules.of({"link": o["link"]})
-        row = mij_row(o, got)
+        row = mij_row(o, *by_call[(o["link"], o["titel"])])
         for c, f in mij_formulas(i + 2).items():
             row[c] = f
         for c, v in enumerate(row):
-            t.put(i + 1, c, v, fmt="dd-mm-yyyy" if c == 2 and o["d"] else None)
+            t.put(i + 1, c, v, fmt="dd-mm-yyyy" if c == 1 and o["d"] else None)
     return t
 
 

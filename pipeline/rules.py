@@ -23,9 +23,11 @@ SCHEMA = {
         "years_max": {"type": ["integer", "null"], "description": "years since starting or graduating, at most"},
         "max_age": {"type": ["integer", "null"]},
         "alumni_of": {"type": "string", "description": "only for alumni of these schools, else empty"},
+        "only_for": {"type": "string", "description": "Dutch, 2 to 6 words: filled only when the page is NOT open to individual "
+                     "visual artists, saying who it is for instead (zakelijk leiders, natuurprojecten). Else empty."},
         "note": {"type": "string", "description": "one other condition that rules people out, in Dutch, at most 12 words"},
     },
-    "required": ["residence", "orgs_only", "years_min", "years_max", "max_age", "alumni_of", "note"],
+    "required": ["residence", "orgs_only", "years_min", "years_max", "max_age", "alumni_of", "only_for", "note"],
 }
 
 
@@ -37,9 +39,12 @@ def tidy(raw) -> dict:
     if not isinstance(raw, dict):
         return {}
     s = lambda k, n: " ".join(str(raw.get(k) or "").split())[:n]
-    return {"residence": s("residence", 250), "orgs_only": raw.get("orgs_only") is True,
+    home = s("residence", 250)
+    if home.lower() in ("netherlands", "the netherlands", "nl", "heel nederland", "landelijk"):
+        home = "Nederland"
+    return {"residence": home, "orgs_only": raw.get("orgs_only") is True,
             "years_min": _int(raw.get("years_min"), 60), "years_max": _int(raw.get("years_max"), 60),
-            "max_age": _int(raw.get("max_age"), 99), "alumni_of": s("alumni_of", 80), "note": s("note", 120)}
+            "max_age": _int(raw.get("max_age"), 99), "alumni_of": s("alumni_of", 80), "note": s("note", 120), "only_for": s("only_for", 60)}
 
 
 _seed: dict | None = None

@@ -35,7 +35,8 @@ def main():
         p = sheet.plan(con, TODAY)
         ov, inst, lists, mij = p["tabs"]
         assert [t["name"] for t in p["tabs"]] == ["Overzicht", "Instellingen", "Uitleg", "Voor mij data"]
-        assert mij["values"][0] == sheet.MIJ and mij["values"][1][0].startswith("=IF(U2") and mij["values"][1][4]
+        assert mij["values"][0] == sheet.MIJ and mij["values"][1][0].startswith("=IF(W2") and mij["values"][1][4]
+        assert all(r[9] for r in mij["values"][1:]) and len({r[9] for r in mij["values"][1:]}) == len(mij["values"]) - 1
         assert all(f.count("(") == f.count(")") for f in sheet.mij_formulas(2).values())
         H = ov["values"][ov["filter"]["r"]]
         col = {h: i for i, h in enumerate(H) if h}

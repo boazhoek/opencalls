@@ -15,9 +15,10 @@ def main():
     assert got["note"] == "x y", "the page wins over the first list"
     assert rules.of({"link": "https://new.nl"})["residence"] == "?", "unknown stays unknown"
     assert rules.of({"link": "https://new.nl", "residence": "Ede", "max_age": 30})["max_age"] == 30
+    assert rules.of({"link": "x", "residence": "Netherlands"})["residence"] == "Nederland"
     nl = sheet.mij_formulas(5, ";")
-    assert '"|";TRUE' in nl[20] and "(^|, )" in nl[20], "commas inside quotes stay"
-    assert nl[0] == '=IF(U5<>"";"Nee";IF(V5<>"";"Uitzoeken";"Ja"))'
+    assert '"|";TRUE' in nl[22] and "(^|, )" in nl[22], "commas inside quotes stay"
+    assert nl[0] == '=IF(W5<>"";"Nee";IF(X5<>"";"Uitzoeken";"Ja"))'
     print("all rules tests passed")
 
 

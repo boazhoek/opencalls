@@ -9,15 +9,78 @@
  * From then on it looks every hour whether there is a new sheet.json in the
  * data repository (the program writes it after every run and every change in
  * the admin) and repaints the tabs. It only reads; decisions stay in the admin.
+ *
+ * On "Voor mij" every call has its own fixed row. New calls get a new row; your
+ * Stand and Notitie are never touched. A call that is gone disappears, unless
+ * you wrote something with it: then the row stays, marked "Voorbij".
  */
 
 var DEFAULT_REPO = 'boazhoek/opencalls-data';
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Open Calls')
+    .addItem('Mijn gegevens tonen of verbergen', 'mijnGegevens')
     .addItem('Nu bijwerken', 'bijwerken')
     .addItem('Instellen (token)', 'instellen')
     .addToUi();
+}
+
+// "Voor mij": header in row 3, calls from row 4
+var VM = { tab: 'Voor mij', data: 'Voor mij data', eerste: 4, kan: 2, deadline: 3, stand: 12, notitie: 13, link: 11,
+           volgorde: 14, sleutel: 15, breed: 15 };
+
+function mijnGegevens() {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName('Mijn gegevens');
+  if (sh.isSheetHidden()) { sh.showSheet(); ss.setActiveSheet(sh); } else sh.hideSheet();
+}
+
+function sleutels(plan) {
+  var t = plan.tabs.filter(function (x) { return x.name === VM.data; })[0];
+  return t ? t.values.slice(1).map(function (r) { return String(r[9]); }).filter(String) : [];
+}
+
+// before the data is replaced: rows of calls that are gone
+function ruimOp(ss, nieuw) {
+  var sh = ss.getSheetByName(VM.tab), data = ss.getSheetByName(VM.data);
+  if (!sh || !data || !nieuw.length) return;
+  var links = {};
+  data.getDataRange().getValues().forEach(function (r) { links[r[9]] = r[10]; });
+  for (var r = sh.getLastRow(); r >= VM.eerste; r--) {
+    var rij = sh.getRange(r, 2, 1, VM.breed), v = rij.getValues()[0];
+    var k = String(v[VM.sleutel - 2]);
+    if (!k || nieuw.indexOf(k) >= 0) continue;
+    if (v[VM.stand - 2] === '' && v[VM.notitie - 2] === '') {
+      if (sh.getLastRow() > VM.eerste) sh.deleteRow(r);
+      continue;
+    }
+    v[VM.kan - 2] = 'Voorbij'; v[VM.volgorde - 2] = 4; v[VM.sleutel - 2] = ''; v[VM.breed - 1] = '';
+    v[VM.link - 2] = links[k] || '';
+    rij.setValues([v]);
+  }
+}
+
+// after the data is replaced: a row for every new call, then green first
+function vulAan(ss, nieuw) {
+  var sh = ss.getSheetByName(VM.tab);
+  if (!sh || !nieuw.length) return;
+  var kolom = function () {
+    return sh.getRange(VM.eerste, VM.sleutel, sh.getLastRow() - VM.eerste + 1, 1).getValues().map(function (r) { return String(r[0]); });
+  };
+  var er = kolom(), extra = nieuw.filter(function (k) { return er.indexOf(k) < 0; });
+  if (extra.length && er.some(String)) {
+    var laatste = sh.getLastRow();
+    sh.insertRowsBefore(laatste, extra.length);          // inside the table, so the filter and the lines grow along
+    var bron = VM.eerste + kolom().findIndex(String);
+    extra.forEach(function (k, i) {
+      var r = laatste + i;
+      sh.getRange(bron, 2, 1, VM.breed).copyTo(sh.getRange(r, 2, 1, VM.breed));
+      sh.getRange(r, VM.stand, 1, 2).setValues([['', '']]);
+      sh.getRange(r, VM.sleutel).setValue(k);
+    });
+  }
+  SpreadsheetApp.flush();
+  sh.getRange(VM.eerste, 2, sh.getLastRow() - VM.eerste + 1, VM.breed)
+    .sort([{ column: VM.volgorde, ascending: true }, { column: VM.deadline, ascending: true }]);
 }
 
 function instellen() {
@@ -57,7 +120,10 @@ function bijwerken() {
   var plan = JSON.parse(res.getContentText());
   if (props.getProperty('LAST') === plan.stamp) return;            // nothing changed since last time
   var ss = SpreadsheetApp.getActive();
+  var nieuw = sleutels(plan);
+  ruimOp(ss, nieuw);
   plan.tabs.forEach(function (tab, i) { paint(ss, tab, i); });
+  vulAan(ss, nieuw);
   props.setProperty('LAST', plan.stamp);
 }
 

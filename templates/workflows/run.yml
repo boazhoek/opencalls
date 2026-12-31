@@ -134,7 +134,7 @@ jobs:
             ${SOURCE:+--source "$SOURCE"}
 
       - name: Search round (every 2 weeks on Monday, or when asked)
-        if: ${{ !inputs.source }}
+        if: ${{ !cancelled() && !inputs.source }}
         continue-on-error: true
         timeout-minutes: 45
         env:
@@ -142,7 +142,7 @@ jobs:
         run: python run.py --db data-repo/opencalls.sqlite zoektocht $FORCE
 
       - name: Government publications (KOOP)
-        if: ${{ !inputs.source }}
+        if: ${{ !cancelled() && !inputs.source }}
         continue-on-error: true
         run: |
           python collect_overheid.py --seen data-repo/overheid-seen.json --out new_calls.csv

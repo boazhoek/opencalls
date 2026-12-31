@@ -123,7 +123,7 @@ def provider(model: str | None = None) -> tuple[str, str]:
 
 
 def api_key(kind: str) -> str:
-    return os.environ.get(ONLINE.get(kind, ""), "").strip()
+    return clean_value(os.environ.get(ONLINE.get(kind, ""), ""))     # GitHub kept an invisible mark in front
 AI_TIMEOUT_SECONDS = _env("AI_TIMEOUT_SECONDS", 900)   # (env) a CPU-only machine is slow
 MAX_TEXT_CHARS = 12000      # page text sent to a local model (builtin engine)
 ONLINE_MAX_TEXT_CHARS = 40000   # an online model reads longer pages whole

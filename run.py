@@ -35,8 +35,9 @@ DATA = config.DATA_DIR
 
 
 def cmd_run(args):
+    results = []
     try:
-        runner.run_all(args.db, args.sources, only=args.source, delay=args.delay)
+        results = runner.run_all(args.db, args.sources, only=args.source, delay=args.delay)
     except runner.OllamaDown:
         sys.exit(1)
     except ValueError as e:
@@ -60,6 +61,12 @@ def cmd_run(args):
             print(f"Call details skipped: {e}")
     n = export.export_csv(con, args.out)
     print(f"\n{n} calls in total, written to {args.out}")
+    # From 20 to 31 December every source failed and the run still ended green.
+    # Everything is saved by now; ending red makes GitHub send an email.
+    failed = [r for r in results if r["error"]]
+    if len(failed) >= 3 and len(failed) * 2 > len(results):
+        sys.exit(f"\nSomething is wrong: {len(failed)} of {len(results)} sources failed. "
+                 f"The first one, {failed[0]['source']}: {failed[0]['error']}")
 
 
 def cmd_admin(args):
