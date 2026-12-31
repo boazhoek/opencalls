@@ -265,7 +265,7 @@ def _anthropic(prompt: str, schema: dict, model: str) -> dict:
     data = _post(config.ANTHROPIC_URL, {
         # no temperature: the newest Claude models refuse it ("deprecated");
         # the forced tool answer below keeps the output steady anyway
-        "model": model, "max_tokens": 4096,
+        "model": model, "max_tokens": 8192,
         "messages": [{"role": "user", "content": prompt}],
         "tools": [{"name": "answer", "description": "Give the answer in this shape.",
                    "input_schema": schema}],

@@ -318,8 +318,9 @@ def _opps(con, today: date) -> list[dict]:
         if rolling and soort in ("Anders", "Programma"):
             soort = "Open call"
         out.append({"d": d, "days": (d - today).days if d else None, "rolling": rolling,
-                    "dtext": r["deadline_text"] or "", "inst": r["organizer"] or "", "wat": r["title"] or "",
-                    "sam": r.get("summary") or "", "soort": soort, "plaats": r["place"] or "",
+                    "dtext": r["deadline_text"] or "", "inst": r["organizer"] or "", "titel": r["title"] or "",
+                    "wat": r.get("listing_title") or r["title"] or "",
+                    "lt": bool(r.get("listing_title")), "sam": r.get("summary") or "", "soort": soort, "plaats": r["place"] or "",
                     "prov": province(r["place"], r.get("residence") or "", r["organizer"] or ""),
                     "voor": r["who_can_apply"] or "", "voor_kort": short_who(r),
                     "verg": r["pays_artist"] or "", "kosten": r["entry_fee"] or "",
@@ -489,7 +490,7 @@ def tab_overzicht(con, today: date) -> Tab:
         t.put(r, 4, o["soort"])
         t.put(r, 5, o["prov"] or "–", fg=fg if o["prov"] else MUTE)
         t.put(r, 6, short_org(o["inst"]))
-        t.put(r, 7, short_title(o["wat"], o["inst"]), note="\n".join(x for x in detail if x is not None).strip())
+        t.put(r, 7, short(o["wat"], 60) if o.get("lt") else short_title(o["wat"], o["inst"]), note="\n".join(x for x in detail if x is not None).strip())
         t.put(r, 8, short(o["sam"], 52) if o["sam"] else "")
         t.put(r, 12, link(o["link"]), fg=fg or "#1155CC")
         r += 1
@@ -563,7 +564,7 @@ def tab_lijsten() -> Tab:
     t.put(0, 1, "Uitleg", bold=True, size=16)
     t.heights[0] = 30
     rows = [
-        ("Kleuren", "Alleen de deadline heeft kleur: rood = binnen 2 weken, geel = binnen een maand.", None),
+        ("Kleuren", "In Overzicht heeft alleen de deadline kleur: rood = binnen 2 weken, geel = binnen een maand.", None),
         ("", "Grijze regels zijn verlopen of afgewezen. Verder is alles zwart op wit.", None),
         ("Filteren", "Klik op het driehoekje in een kopregel (Status, Wanneer, Soort, Provincie …).", None),
         ("", "Afgewezen staat standaard uit; zet hem aan in het filter op Status.", None),
@@ -583,13 +584,82 @@ def tab_lijsten() -> Tab:
     t.put(r + len(rows) + 2, 1, "Voorbeeld", bold=True)
     t.put(r + len(rows) + 2, 2, "15-01-2027 (binnen 2 weken)", bg=SOON[0], fg=SOON[1], bold=True)
     t.put(r + len(rows) + 3, 2, "05-02-2027 (binnen een maand)", bg=NEAR[0], fg=NEAR[1])
+    # the "Websites" tab is fed by websites.csv (pipeline/websites.py), not by this plan
+    w = r + len(rows) + 5
+    t.put(w, 1, "Websites", bold=True)
+    for i, line in enumerate([
+            "In gebruik = we lezen hem elke dag. Staat klaar = zit in het programma, maar staat uit.",
+            "Nog toevoegen = kennen we, lezen we nog niet. Kapot = lezen lukte de laatste keer niet.",
+            "Zelf bekijken = oproepenborden; het programma leest ze niet. Niet gebruiken = de site weigert programma's.",
+            "Aan- en uitzetten doe je in de admin. Het tabblad ‘Websites data’ voedt de lijst; laat dat staan."]):
+        t.put(w + i, 2, line)
+    return t
+
+
+# ---------------------------------------------------------------- tab 4: the data behind "Voor mij"
+# "Voor mij" itself is made in the sheet and never repainted: your answers and
+# your own list are in it. The formulas here compare every call with them.
+MIJ = ["Kan ik?", "Waarom", "Deadline", "Soort", "Wat", "Instelling", "Vergoeding", "Kort", "Provincie", "Mijn lijst",
+       "Link", "Wonen of werken in", "Alleen voor", "Jaren vanaf", "Jaren t/m", "Leeftijd t/m", "Alumni van", "Let op",
+       "Status", "Voor wie", "Waarom niet", "Uitzoeken"]
+MIJ_TAB = "Voor mij data"
+
+
+def mij_formulas(n: int, sep: str = ",") -> dict[int, str]:
+    """Row n (as the sheet counts) of the formula columns."""
+    me = lambda c: f"'Voor mij'!$C${c}"            # 4 town, 5 province, 6 second town, 7 school, 8 years, 9 age
+    places = f'"(?i)(^|, )("&TEXTJOIN("|",TRUE,{me(4)},{me(5)},{me(6)},"Nederland")&")(,|$)"'
+    no = (f'=TEXTJOIN(" · ",TRUE,IF(M{n}<>"","alleen voor "&M{n},""),'
+          f'IF(OR(L{n}="",L{n}="?"),"",IF(REGEXMATCH(L{n},{places}),"","alleen voor "&L{n})),'
+          f'IF(OR(N{n}="",{me(8)}=""),"",IF({me(8)}<N{n},"minstens "&N{n}&" jaar praktijk","")),'
+          f'IF(OR(O{n}="",{me(8)}=""),"",IF({me(8)}>O{n},"hoogstens "&O{n}&" jaar praktijk","")),'
+          f'IF(OR(P{n}="",{me(9)}=""),"",IF({me(9)}>P{n},"tot en met "&P{n}&" jaar","")),'
+          f'IF(OR(Q{n}="",{me(7)}=""),"",IF(REGEXMATCH(Q{n},"(?i)"&{me(7)}),"","alumni van "&Q{n})))')
+    ask = (f'=TEXTJOIN(" · ",TRUE,IF(L{n}="?","woonplaatseis onbekend",""),'
+           f'IF(AND({me(8)}="",N{n}&O{n}<>""),"praktijk: "&IF(N{n}="","tot "&O{n},IF(O{n}="","vanaf "&N{n},N{n}&" tot "&O{n}))&" jaar",""),'
+           f'IF(AND({me(9)}="",P{n}<>""),"leeftijd t/m "&P{n},""),'
+           f'IF(AND({me(7)}="",Q{n}<>""),"alumni van "&Q{n},""),R{n})')
+    out = {0: f'=IF(U{n}<>"","Nee",IF(V{n}<>"","Uitzoeken","Ja"))', 1: f'=IF(U{n}<>"",U{n},V{n})',
+           9: f"=IFERROR(VLOOKUP(E{n},'Voor mij'!$N$12:$O$200,2,FALSE),\"\")", 20: no, 21: ask}
+    if sep != ",":              # a Dutch sheet wants ; between arguments, outside quotes only
+        out = {k: "".join(p if i % 2 else p.replace(",", sep) for i, p in enumerate(re.split(r'("[^"]*")', f)))
+               for k, f in out.items()}
+    return out
+
+
+def mij_row(o: dict, rules: dict) -> list:
+    """The plain columns of one call (the formula columns stay empty)."""
+    b = lambda v: "" if v is None else v
+    return ["", "", date_cell(o["d"]) if o["d"] else "doorlopend" if o["rolling"] else "onbekend", o["soort"],
+            o["wat"], o["inst"], short_money(o["verg"]) or "", o["sam"], o["prov"], "", o["link"],
+            rules["residence"], "instellingen" if rules["orgs_only"] else "", b(rules["years_min"]), b(rules["years_max"]),
+            b(rules["max_age"]), rules["alumni_of"], rules["note"], o["status"], o["voor"], "", ""]
+
+
+def tab_mij_data(con, today: date) -> Tab:
+    from . import rules
+    t = Tab(MIJ_TAB, [80, 220, 80, 80, 260, 170, 110, 260, 100, 80, 200, 200, 90, 70, 70, 70, 110, 220, 100, 260, 220, 220])
+    for c, h in enumerate(MIJ):
+        t.put(0, c, h, bold=True)
+    by_link = {}
+    for r in con.execute("SELECT * FROM calls WHERE review IN ('New','Approved')"):
+        by_link[(r["link"] or "", r["title"] or "")] = rules.of(dict(r))
+    opps = [o for o in _opps(con, today) if o["status"] in ("Te beoordelen", "Op de website")]
+    opps.sort(key=lambda o: (o["d"] is None, o["d"] or date.max, o["inst"].lower()))
+    for i, o in enumerate(opps):
+        got = by_link.get((o["link"], o["titel"])) or rules.of({"link": o["link"]})
+        row = mij_row(o, got)
+        for c, f in mij_formulas(i + 2).items():
+            row[c] = f
+        for c, v in enumerate(row):
+            t.put(i + 1, c, v, fmt="dd-mm-yyyy" if c == 2 and o["d"] else None)
     return t
 
 
 # ---------------------------------------------------------------- the whole plan
 def plan(con, today: date | None = None) -> dict:
     today = today or date.today()
-    tabs = [tab_overzicht(con, today), tab_instellingen(con, today), tab_lijsten()]
+    tabs = [tab_overzicht(con, today), tab_instellingen(con, today), tab_lijsten(), tab_mij_data(con, today)]
     body = {"tabs": [t.plan() for t in tabs]}
     stamp = __import__("hashlib").sha256(json.dumps(body, sort_keys=True, default=str).encode()).hexdigest()[:16]
     return {"version": 1, "stamp": stamp, **body}

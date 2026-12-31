@@ -1,0 +1,8 @@
+# SQLite side files and sync bookkeeping stay on each computer
+*.sqlite-wal
+*.sqlite-shm
+.sync-state.json
+.sync-backup.sqlite
+# private: the people who get the weekly email, and passwords
+subscribers.txt
+settings.env

@@ -1,0 +1,151 @@
+{
+ "https://www.rodi.nl/hoekvanholland/nieuws/124645/stedelijk-museum-schiedam-zoekt-kunstenaars-uit-hoek-van-holland": {
+  "residence": "Vlaardingen, Maassluis, Hoek van Holland"
+ },
+ "https://lokaleregelgeving.overheid.nl/CVDR716702": {
+  "residence": "Enschede"
+ },
+ "https://loket.digitaal.utrecht.nl/nl/producten/impulssubsidie-cultuur-aanvragen": {
+  "residence": "?",
+  "note": "je mag niet eerder cultuursubsidie van Utrecht hebben gehad"
+ },
+ "https://akf.nl/opencallkleinkunstwerk/": {
+  "residence": "",
+  "years_max": 5
+ },
+ "https://stroom.nl/en/stroom-for-artists/financial-support": {
+  "residence": "Den Haag"
+ },
+ "https://www.amsterdamsfondsvoordekunst.nl/en/aanvragen/projectsubsidies-2026-2028/projectsubsidies-categorie-3/": {
+  "residence": "Amsterdam, Zaanstad, Oostzaan, Landsmeer, Waterland, Haarlemmermeer, Amstelveen, Ouder-Amstel, Diemen"
+ },
+ "https://www.cultuurfonds.nl/gelderland": {
+  "residence": "Gelderland",
+  "orgs_only": true
+ },
+ "https://www.e-flux.com/announcements/6788765/call-for-applications-2027": {
+  "residence": ""
+ },
+ "https://galeriedwingeloo.nl/exposities/open-call-air": {
+  "residence": "Drenthe, Groningen, Friesland",
+  "max_age": 35
+ },
+ "https://lokaleregelgeving.overheid.nl/CVDR714176": {
+  "residence": "Haarlem"
+ },
+ "https://www.zeeland.nl/subsidie-aanvragen/overzicht-subsidieregelingen/cultuurversterking-en-cultuurinnovatie-NSPD": {
+  "residence": "Zeeland"
+ },
+ "https://www.instagram.com/kunstpodiumfris/": {
+  "residence": "",
+  "years_max": 10,
+  "alumni_of": "Minerva, Frank Mohr"
+ },
+ "https://www.stimuleringsfonds.nl/en/grants/open-call-contemporary-use-of-crafts-5": {
+  "residence": "",
+  "note": "alleen als duo met een ambachtsprofessional"
+ },
+ "https://www.fondskwadraat.nl/lening-aanvragen/": {
+  "residence": ""
+ },
+ "https://www.goethe.de/culturemoveseurope": {
+  "residence": "Nederland"
+ },
+ "https://www.hetmow.nl/bericht/open-call-orde-van-de-natuur": {
+  "residence": "",
+  "note": "band met de regio is een pluspunt"
+ },
+ "https://rijksakademie.nl/en/residency-apply/apply": {
+  "residence": "",
+  "note": "2–3 jaar praktijk aanbevolen"
+ },
+ "https://woldwijk.nl/kunststipendium-woldwijk/": {
+  "residence": "Ten Boer"
+ },
+ "https://loket.digitaal.utrecht.nl/nl/producten/projectsubsidie-cultuur-aanvragen": {
+  "residence": "",
+  "note": "presentatie moet in Utrecht zijn"
+ },
+ "https://www.denhaag.nl/nl/subsidies/subsidies-cultuur-en-evenementen/subsidie-kunst-en-cultuurprojecten-aanvragen/": {
+  "residence": "Den Haag"
+ },
+ "https://vonkfestival.nl/open-call-2027/": {
+  "residence": ""
+ },
+ "https://www.mondriaanfonds.nl/en/apply-for-a-grant/calendar/": {
+  "residence": "Nederland",
+  "years_min": 1
+ },
+ "https://tetem.nl/event/mft-open-call-2027/": {
+  "residence": ""
+ },
+ "https://www.cultuurfonds.nl/beurzen": {
+  "residence": "",
+  "note": "voor een vervolgopleiding"
+ },
+ "https://www.heijkonijn.nl/aanvragen": {
+  "residence": "Arnhem",
+  "max_age": 30
+ },
+ "https://www.amarte.nl/nl/kunst": {
+  "residence": "Nederland"
+ },
+ "https://lokaleregelgeving.overheid.nl/CVDR735889/1": {
+  "residence": "Leiden"
+ },
+ "https://kunstenlab.nl/info/exposeren-bij-kunstenlab/": {
+  "residence": "Overijssel"
+ },
+ "https://marres.org/en/open-call-marres-fridaynightprogram": {
+  "residence": ""
+ },
+ "https://www.mondriaanfonds.nl/en/application/artist-start": {
+  "residence": "",
+  "years_min": 1,
+  "years_max": 4
+ },
+ "https://mondriaanfonds.nl/en/application/artist-basic": {
+  "residence": "",
+  "years_min": 4,
+  "note": "inkomen max. € 55.000 per jaar"
+ },
+ "https://mondriaanfonds.nl/en/apply-for-a-grant/grants/artist-project/": {
+  "residence": "",
+  "years_min": 1
+ },
+ "https://www.mondriaanfonds.nl/en/apply-for-a-grant/grants/artist-start/": {
+  "residence": "",
+  "years_min": 1,
+  "years_max": 4
+ },
+ "https://www.mondriaanfonds.nl/en/apply-for-a-grant/grants/voucher-development/": {
+  "residence": "",
+  "years_min": 1
+ },
+ "https://www.mondriaanfonds.nl/en/apply-for-a-grant/grants/voucher-international/": {
+  "residence": "Nederland",
+  "years_min": 1
+ },
+ "https://www.mondriaanfonds.nl/en/apply-for-a-grant/grants/voucher-artisan/": {
+  "residence": "",
+  "years_min": 1
+ },
+ "https://www.mondriaanfonds.nl/en/apply-for-a-grant/grants/voucher-artist-with-child/": {
+  "residence": "Nederland",
+  "note": "alleen als je zorgt voor een kind tot 5 jaar"
+ },
+ "https://regelen.overijssel.nl/Producten_en_diensten/Subsidies/Cultuur_en_sociale_kwaliteit/Debuutregeling_cultuur": {
+  "residence": "Overijssel",
+  "years_max": 2
+ },
+ "https://www.stichtingniemeijerfonds.nl/": {
+  "residence": ""
+ },
+ "https://stroom.nl/en/stroom-for-artists/financial-arrangements/spot-subsidies": {
+  "residence": "Den Haag"
+ },
+ "https://werktuigppo.nl/": {
+  "residence": "",
+  "note": "criteria staan op de site"
+ }
+}

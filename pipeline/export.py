@@ -71,7 +71,7 @@ def export_json(con, path: str, include_new: bool = False) -> int:
     rows = con.execute(
         f"SELECT * FROM calls WHERE review IN ({','.join('?' * len(reviews))}) "
         "ORDER BY deadline='', deadline", reviews).fetchall()
-    from . import db, sheet
+    from . import db, details, sheet
 
     # rounds of the same call: when a new round is known, the old one is left out
     today = date.today()
@@ -90,7 +90,8 @@ def export_json(con, path: str, include_new: bool = False) -> int:
         s = db.status_for(r["deadline"]) if r["deadline"] else r["status"]
         return "Check" if s == "Open" and r["status"] == "Check" else s
     out = [{
-        "title": r["title"], "organizer": r["organizer"], "type": r["type"] or "open call",
+        "title": (r["listing_title"] if "listing_title" in r.keys() else "") or r["title"],
+        "page_title": r["title"], "organizer": r["organizer"], "type": r["type"] or "open call",
         "place": r["place"], "deadline": r["deadline"], "deadline_text": r["deadline_text"],
         "status": status(r), "who_can_apply": r["who_can_apply"],
         "pays_artist": r["pays_artist"], "entry_fee": r["entry_fee"],
@@ -106,6 +107,7 @@ def export_json(con, path: str, include_new: bool = False) -> int:
         "series": r["series"] or "", "first_seen": r["first_seen"],
         "summary": (r["summary"] if "summary" in r.keys() else "") or "",
         "checked": (r["checked"] if "checked" in r.keys() else "") or r["updated"] or r["first_seen"],
+        "details": details.load(r),
         "who": sheet.who_tags(dict(r)), "money": sheet.money_parts(r["pays_artist"] or ""),
         **dict(zip(("timing", "expected"), timing_info(r, len(series.get(r["series"], [])) or 1, today))),
     } for r in rows]

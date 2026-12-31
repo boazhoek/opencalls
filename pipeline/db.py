@@ -86,7 +86,18 @@ MIGRATIONS = {
               "series": "TEXT",             # same call in other years: its rounds
               "reject_reason": "TEXT",      # why you rejected it: shows what goes wrong
               "timing": "TEXT",            # deadline / rolling (always open) / recurring (comes back)
-              "summary": "TEXT"},           # one sentence: what it is and what you get            # deadline / rolling (always open) / recurring (comes back)
+              "summary": "TEXT",            # one sentence: what it is and what you get
+              "later_until": "TEXT",        # 'not sure yet': back in the New queue on this date
+              "listing_title": "TEXT",      # short title for the site, ArtConnect style
+              "details": "TEXT",            # JSON for the call's own page (pipeline/details.py)
+              "details_at": "TEXT",         # last time that page was opened for it
+              "details_hash": "TEXT",       # the page text then: unchanged means no AI
+              "details_hand": "INTEGER",    # 1: changed by you, never overwritten
+              "details_new": "TEXT",        # AI text waiting for your approval; never on the site
+              "rules": "TEXT",              # JSON: where you must live, years, age (pipeline/rules.py); sheet only
+              "title_new": "TEXT",          # AI title waiting for your approval
+              "text_ok": "TEXT",            # when you last approved the texts
+              "deadline_seen": "INTEGER"},  # 1: the deadline was on the page last time
     "runs": {"tokens_in": "INTEGER", "tokens_out": "INTEGER", "cost_usd": "REAL",
              "items_new": "INTEGER"},
     "sources": {"managed": "TEXT DEFAULT 'csv'",          # 'csv' or 'admin'
@@ -175,7 +186,7 @@ def save_call(con, call: dict) -> str:
         changed = True
     if not changed:
         if same_page:
-            con.execute("UPDATE calls SET checked=? WHERE key=?", (now(), call["key"]))
+            con.execute("UPDATE calls SET checked=?, updated=? WHERE key=?", (now(), now(), call["key"]))
         return "same"
     if same_page:
         merged["checked"] = now()

@@ -48,6 +48,16 @@ def cmd_run(args):
             sheet.describe_orgs(con)
         except Exception as e:
             print(f"Sheet descriptions skipped: {e}")
+        try:                                    # short ArtConnect-style titles for the site
+            from pipeline import titles
+            titles.fill(con)
+        except Exception as e:
+            print(f"Listing titles skipped: {e}")
+        try:                                    # what the call's own page on the site shows
+            from pipeline import details
+            details.fill(con)
+        except Exception as e:
+            print(f"Call details skipped: {e}")
     n = export.export_csv(con, args.out)
     print(f"\n{n} calls in total, written to {args.out}")
 
@@ -180,7 +190,8 @@ def cmd_publish(args):
     data = Path(args.data)
     try:
         r = sync.publish_site(data / sync.DB_NAME, Path(args.site),
-                              Path(args.frontend), message=args.message)
+                              Path(args.frontend), message=args.message,
+                              check_sites=args.check_sites)
     except sync.SyncError as e:
         sys.exit(f"Publish failed: {e}")
     print(f"Website: {r['published']} approved calls, "
@@ -323,6 +334,8 @@ def main(argv=None):
     pb.add_argument("--site", required=True, help="your clone of the site repository")
     pb.add_argument("--frontend", default=str(__import__("pathlib").Path(__file__).resolve().parent / "frontend"))
     pb.add_argument("--message", default="Update calls")
+    pb.add_argument("--check-sites", type=int, default=0,
+                    help="also open this many front pages from the list of websites whose address is not confirmed")
     pb.set_defaults(fn=cmd_publish)
     zt = sub.add_parser("zoektocht", help="search round: Claude searches the web for calls and grants")
     zt.add_argument("--force", action="store_true", help="also when it is not due (not Monday, or too soon)")

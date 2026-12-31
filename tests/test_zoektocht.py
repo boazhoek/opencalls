@@ -79,6 +79,8 @@ def main():
             assert run["cost_usd"] == round(6 * (50000 * 0.10 + 1000 * 0.50) / 1e6 + 0.18, 4), run["cost_usd"]
             assert zt.run(con, date(2026, 12, 22), post=post2, log=lambda m: None) == {"skipped": "not due"}
             # again two weeks later: nothing new, already known
+            # the round is stamped with the real clock; pin it to the test's Monday
+            con.execute("UPDATE runs SET started='2026-12-21T05:20:00' WHERE source=?", (zt.SOURCE_NAME,))
             r2 = zt.run(con, date(2027, 1, 4), post=post2, fetch=lambda u: pages.get(u), log=lambda m: None)
             assert r2["new"] == 0
             # a tight cap stops after the first question
@@ -90,6 +92,21 @@ def main():
             finally:
                 config.ZOEKTOCHT_MAX_USD = old_cap
             assert n["q"] == 1
+
+        # a call named in another platform's newsletter: only a signpost, any day
+        with tempfile.TemporaryDirectory() as d:
+            con = db.connect(str(Path(d) / "t.sqlite"))
+            con.execute("INSERT INTO runs (source, started) VALUES (?, '2026-12-21T06:40:00+00:00')", (zt.SOURCE_NAME,))
+            zt.add_lead(con, "Open call Zomerexpo", "Kunstpand Arnhem", "Arnhem", "newsletter: BOK")
+            zt.add_lead(con, "Open call Zomerexpo", "Kunstpand Arnhem", "", "newsletter: BOK")
+            asked = []
+            copy = dict(FIND, title="Copy", link="https://boknet.nl/nl/prikbord/x")
+            post3 = lambda body: asked.append(json.dumps(body)) or reply("<finds>" + json.dumps([FIND, copy]) + "</finds>")
+            r = zt.run(con, date(2026, 12, 23), post=post3, fetch=lambda u: None, log=lambda m: None)
+            assert len(asked) == 1 and "Kunstpand Arnhem, Arnhem" in asked[0], asked
+            assert r["new"] == 1 and [x[0] for x in con.execute("SELECT link FROM calls")] == [FIND["link"]]
+            assert zt.last_round(con).startswith("2026-12-21"), "following leads is not a search round"
+            assert zt.run(con, date(2026, 12, 24), post=post3, log=lambda m: None) == {"skipped": "not due"}
 
         # finds from a round done by hand: imported once
         with tempfile.TemporaryDirectory() as d:
@@ -107,6 +124,7 @@ def main():
             assert zt.run(con, date(2026, 12, 21), log=lambda m: None) == {"skipped": "model"}
     finally:
         config.provider = old_provider
+    assert zt.from_platform("https://www.artconnect.com/x") and not zt.from_platform("https://stroom.nl/x")
     print("all search round tests passed")
 
 

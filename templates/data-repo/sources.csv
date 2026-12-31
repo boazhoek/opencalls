@@ -1,0 +1,137 @@
+name,url,place,active,js,url_checked,scope,notes,kind
+CODA Apeldoorn,https://www.coda-apeldoorn.nl/nieuws,Apeldoorn,yes,no,yes,,CODA Paper Art open call every 2 years,listing
+Go Short,https://www.goshort.nl/en/industry,Nijmegen,no,no,yes,,Paused: site refuses programs (404/403); ask Go Short for access. Gelderland Film Pitch (with Focus Arnhem),listing
+Fashion + Design Festival Arnhem,https://fdfarnhem.nl/nieuws,Arnhem,yes,no,yes,,Open call with State of Fashion (exhibited in Rozet),listing
+ArtEZ agenda,https://www.artez.nl/en/agenda,Arnhem / Zwolle / Enschede,yes,no,yes,,Posts open calls of partners (e.g. De Basis Nijmegen talent programme),listing
+ArtEZ Studium Generale,https://studiumgenerale.artez.nl,Arnhem,yes,no,yes,,Posted the Museum Arnhem residency call,listing
+ArtEZ funds overview,https://www.artez.nl/en/art-design,Gelderland,yes,no,yes,,Lists funds incl. Makersregeling Cultuurfonds Gelderland; kind of page that rarely changes,listing
+Focus Arnhem,https://focusarnhem.nl/nieuws,Arnhem,yes,no,yes,,News page confirmed; film,listing
+Museum Arnhem,https://www.museumarnhem.nl,Arnhem,yes,no,partly,,Domain confirmed; their news page address still to find,listing
+LUX Nijmegen,https://www.lux-nijmegen.nl,Nijmegen,yes,no,partly,,Domain confirmed; co-runs Toekomstdenkers residency,listing
+Besiendershuis,https://www.besiendershuis.nl,Nijmegen,yes,no,partly,,Domain is .nl (was .com); AIR residency of 2 months,listing
+Valkhof Museum,https://www.museumhetvalkhof.nl,Nijmegen,yes,no,partly,,Older domain from Wikipedia; museum now calls itself Valkhof Museum: check,listing
+Rozet,https://rozet.nl,Arnhem,yes,no,partly,,Domain confirmed; no 'voor makers' page found; calls mostly via partners,listing
+Cultuurfonds (Gelderland),https://www.cultuurfonds.nl/provinciale-afdelingen/gelderland,Gelderland,yes,no,partly,/provinciale-afdelingen/gelderland,"Gelderland branch: project funding for stichtingen and verenigingen (vooraanvraag rounds), Cultuurprijs Gelderland",listing
+Poppunt Gelderland,https://www.poppuntgelderland.nl,Gelderland,no,no,no,,Paused: address not confirmed; Music Support runs through the Sonar portal,listing
+Provincie Gelderland: Talentontwikkeling makers,https://www.gelderland.nl/subsidies/talentontwikkeling-van-makers,Gelderland,yes,no,yes,/subsidies/,"Development plan + coaching for Gelderland makers; 2026 budget used up, expected to reopen March 2027",listing
+Cultuur Oost,https://cultuuroost.nl/kennis-en-actueel,Gelderland,yes,no,yes,/kennis-en-actueel/,"Provincial culture support; posts Makersregeling (Cultuurfonds Gelderland) rounds, agenda and funding news",listing
+Gemeente Nijmegen: cultuursubsidies,https://www.nijmegen.nl/subsidies,Nijmegen,yes,no,yes,/monumenten-cultuur-kunst/,"Groeispurt Fonds (young makers), eenjarige culturele subsidies; Arnhem's schemes come via the government collector",listing
+Heij Konijn Fonds,https://heijkonijn.nl/,Arnhem,yes,no,yes,,"Up to EUR 2,500 for young artists (max 30) living, working or studying in/around Arnhem; students may apply",listing
+De Basis Nijmegen,https://debasisnijmegen.nl/talentontwikkeling/talenttrajecten/,Nijmegen,yes,no,yes,/talentontwikkeling/,"Music: year-long talent programmes and Summerschool, selected through an open call",listing
+Plaatsmaken,https://plaatsmaken.nl/nl-nl/agenda,Arnhem,yes,no,yes,/nl-nl/,"Artist-run workshop + exhibition space (Klarendal); partner in Arnhems Stadsatelier, yearly places for emerging artists",listing
+Cultuurfonds beurzen,https://www.cultuurfonds.nl/cultuurfondsbeurzen,Nederland,yes,no,yes,/cultuurfondsbeurzen,"Study-abroad grants for recent graduates, 1 Feb to 1 Apr yearly",listing
+Mondriaan Fonds,https://www.mondriaanfonds.nl/subsidie-aanvragen/regelingen/,Nederland,yes,no,yes,/subsidie-aanvragen/regelingen/,"National visual arts fund: Kunstenaar Start, Basis, Project, vouchers; most schemes ongoing",listing
+Stimuleringsfonds Creatieve Industrie,https://www.stimuleringsfonds.nl/subsidies,Nederland,yes,no,partly,/subsidies,"Design, architecture, digital culture: schemes and open calls; Talent development grant. Overview filters are JavaScript: check health after first run",listing
+Fonds Podiumkunsten,https://fondspodiumkunsten.nl/subsidies/alle-regelingen,Nederland,yes,no,partly,/subsidies,"Music, theatre, dance; site also uses /nl/ paths: check health after first run",listing
+Nederlands Letterenfonds,https://www.letterenfonds.nl/subsidies,Nederland,yes,no,yes,/subsidies,"Writers, translators, literary magazines",listing
+Fonds voor Cultuurparticipatie,https://cultuurparticipatie.nl/subsidies/onze-themas/talentontwikkeling/,Nederland,yes,no,yes,/subsidies/,"Themes incl. talentontwikkeling and co-creatie; mostly organisations, some open to professionals",listing
+Stokroos,https://stokroos.nl/,Nederland,yes,no,yes,/grant-rules/,"Visual artists, designers, craftspeople: Seed, Makersinitiatieven, residency Nairs; graduation-year limits per call",listing
+Pictoright Fonds,https://fonds.pictoright.nl/doe-een-aanvraag/,Nederland,yes,no,yes,/doe-een-aanvraag,"Social, cultural and educational projects in visual arts, design, illustration, photography",listing
+Mondriaan Kunstenaar Start,https://www.mondriaanfonds.nl/subsidie-aanvragen/regelingen/kunstenaar-start/,Nederland,yes,no,yes,,"Recent graduates, 1 to 4 years of practice",page
+Mondriaan Fonds kalender,https://www.mondriaanfonds.nl/actueel/kalender/,Nederland,yes,no,partly,/actueel/kalender,All deadlines and events in one place,listing
+Nederlands Filmfonds,https://www.filmfonds.nl,Nederland,yes,no,partly,,Film; check health after first run,listing
+Cultuur+Ondernemen,https://www.cultuur-ondernemen.nl,Nederland,yes,no,partly,,Culture loans,listing
+Nieuwe Instituut open calls,https://nieuweinstituut.nl/en/projects/over-ons/open-calls,Rotterdam,yes,no,yes,,Overview of its own open calls,page
+Stedelijk Museum open call,https://stedelijk.nl/en/opencall,Amsterdam,yes,no,yes,,"Municipal Art Acquisitions, every two years",page
+Rijksakademie,https://www.rijksakademie.nl,Amsterdam,yes,no,partly,,Yearly residency application,listing
+Jan van Eyck Academie,https://www.janvaneyck.nl,Maastricht,yes,no,partly,,,listing
+Prix de Rome,https://www.prixderome.nl,Nederland,yes,no,partly,,,listing
+AFK,https://www.amsterdamsfondsvoordekunst.nl,Amsterdam,no,no,partly,,City fund · paused for the test week,listing
+Stroom Den Haag,https://www.stroom.nl,Den Haag,no,no,partly,,"PRO, SPOT, OBJECT schemes; news has open calls · paused for the test week",listing
+CBK Rotterdam,https://www.cbkrotterdam.nl,Rotterdam,no,no,partly,,paused for the test week,listing
+Gemeente Utrecht cultuur,https://www.utrecht.nl/wonen-en-leven/vrije-tijd/kunst-en-cultuur/,Utrecht,no,no,partly,,Better through its newsletter · paused for the test week,listing
+Kunstloc Brabant,https://www.kunstlocbrabant.nl,Noord-Brabant,no,no,partly,,paused for the test week,listing
+Omstand,http://www.omstand.nl,Arnhem,yes,no,no,,Art space (De Zaak Nu),listing
+POST,https://platformpost.nl,Arnhem,yes,no,no,,Art space (De Zaak Nu),listing
+SONSBEEK,https://www.sonsbeek.org,Arnhem,yes,no,no,,Art space (De Zaak Nu),listing
+Extrapool,http://www.extrapool.nl,Nijmegen,yes,no,no,,Art space (De Zaak Nu),listing
+Dat Bolwerck,https://www.datbolwerck.nl,Zutphen,yes,no,no,,Art space (De Zaak Nu),listing
+Kunstenlab,http://www.kunstenlab.nl,Deventer,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Concordia,http://www.concordia.nl,Enschede,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Tetem,http://www.tetem.nl,Enschede,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Kunst-Torentje,https://www.kunsttorentje.nl,Almelo,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Drawing Centre Diepenheim,http://www.kunstvereniging.nl,Diepenheim,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Kunsthal KAdE,http://www.kunsthalkade.nl,Amersfoort,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+BAK,https://www.bakonline.org/nl/,Utrecht,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Casco Art Institute,http://www.casco.art,Utrecht,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+FOTODOK,http://www.fotodok.org,Utrecht,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Impakt,http://www.impakt.nl,Utrecht,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Kunsthal Kloof,https://www.kunsthalkloof.nl,Utrecht,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Kunstpodium T,https://kunstpodium-t.com,Tilburg,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+PARK,https://www.park013.nl,Tilburg,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+SEA Foundation,http://www.seafoundation.eu,Tilburg,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Witte Rook,http://www.witterook.nu,Breda,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+De Cacaofabriek,http://www.cacaofabriek.nl,Helmond,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Baltan Laboratories,https://www.baltanlaboratories.org,Eindhoven,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+De Fabriek,http://www.defabriekeindhoven.nl,Eindhoven,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+MU,http://www.mu.nl,Eindhoven,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Albert van Abbehuis,https://www.albertvanabbehuis.com,Eindhoven,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Greylight Projects,https://greylightprojects.org,Heerlen,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Marres,http://www.marres.org,Maastricht,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+CBK Zeeland,http://www.cbkzeeland.nl,Middelburg,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Vleeshal,http://vleeshal.nl/nl/,Middelburg,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Nesse,https://www.nesse-terneuzen.org,Terneuzen,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Baracca,http://www.baracca.nl,Dordrecht,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+38CC,http://www.38cc.nl,Delft,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+RADIUS,http://www.radius-cca.org/en,Delft,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+EST art foundation,https://est-art-foundation.org,Leiden,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Kunstgarage Franx,https://www.kunstgaragefranx.nl,Zoetermeer,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+1646,http://1646.nl,Den Haag,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Das Leben am Haverkamp,https://www.daslebenamhaverkamp.com,Den Haag,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Instrument Inventors Initiative,https://instrumentinventors.org,Den Haag,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+NEST,http://nestruimte.nl,Den Haag,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Page Not Found,https://page-not-found.nl,Den Haag,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+The Balcony,https://thebalconythehague.com,Den Haag,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+The Grey Space in the Middle,https://thegreyspace.net,Den Haag,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+West Den Haag,http://www.west-denhaag.nl,Den Haag,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+(A)WAKE,https://a-wake.world,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+A Tale of a Tub,http://a-tub.org,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+BRUTUS,https://brutus.nl/nl,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Garage Rotterdam,http://www.garagerotterdam.nl,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Het Wilde Weten,http://www.hetwildeweten.nl,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Kunstinstituut Melly,https://www.kunstinstituutmelly.nl,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+MAMA,http://www.showroommama.nl,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Murals Inc,https://murals-inc.com,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+PrintRoom,http://printroom.org,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Rib Art Space,https://www.ribrib.nl,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Roodkapje,https://roodkapje.org,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+ShimmerShimmer,http://shimmershimmer.org,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+TENT,http://www.tentrotterdam.nl,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+V2_,http://www.v2.nl,Rotterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Nieuwe Vide,http://nieuwevide.nl,Haarlem,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Kunstfort bij Vijfhuizen,http://www.kunstfort.nl,Vijfhuizen,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Hotel Maria Kapel,http://www.hotelmariakapel.nl,Hoorn,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Beautiful Distress House,https://www.beautifuldistress.org,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+CBK Zuidoost,http://www.cbkzuidoost.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+De Appel,http://www.deappel.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+De Ateliers,https://www.de-ateliers.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Factor IJ,https://www.factor-ij.amsterdam,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Framer Framed,http://www.framerframed.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+If I Can't Dance,http://www.ificantdance.org,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+LIMA,http://www.li-ma.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+M4gastatelier,http://www.m4gastatelier.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Mediamatic,https://www.mediamatic.net,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Mister Motley,https://www.mistermotley.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Oude Kerk,https://oudekerk.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Project Space On The Inside,https://www.projectspaceontheinside.org,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+ROZENSTRAAT,https://www.rozenstraat.com/nl/,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Sandberg Instituut,http://www.sandberg.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Sonic Acts,https://sonicacts.com,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Affect Lab,https://www.affectlab.org,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Art Projects,https://www.stichtingartprojects.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+NDSM-Werf,https://www.ndsm.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Suns and Stars,http://www.sunsandstars.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+The Hmm,https://thehmm.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+The One Minutes,http://www.theoneminutes.org,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+W139,http://w139.nl,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Zone2Source,http://zone2source.net,Amsterdam,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+CAMPIS,https://www.campis.nl,Assen,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Into Nature,https://www.intonature.net,Assen,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Het Resort,http://www.hetresort.nl,Groningen,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Noorderlicht,https://www.noorderlicht.com,Groningen,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+NP3,http://www.np3.nu,Groningen,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Pictura,https://www.pictura-groningen.nl,Groningen,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Sign,http://www.sign2.nl,Groningen,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Media Art Friesland,https://mediaartfriesland.nl,Leeuwarden,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Voorheen De Gemeente,http://www.voorheendegemeente.nl,Leeuwarden,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing
+Kunsthuis SYB,http://www.kunsthuissyb.nl,Beetsterzwaag,no,no,no,,Art space (De Zaak Nu) · paused for the test week,listing

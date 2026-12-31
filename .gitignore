@@ -6,8 +6,8 @@ data/*
 !data/README.md
 logs/*
 !logs/README.md
-data-repo/
-site-repo/
+/data-repo/
+/site-repo/
 frontend/calls.json
 frontend/feed.xml
 frontend/deadlines.ics

@@ -165,6 +165,10 @@ def read_message(con, raw: bytes, today: date, resolve=None, log=print) -> dict:
             link = resolve(link) if link else ""
             src = {"name": via, "place": ""}
             if it.get("kind", "opportunity") == "opportunity":
+                from .zoektocht import from_platform, add_lead
+                if from_platform(link):          # another platform's page: only a signpost
+                    add_lead(con, it.get("title"), it.get("organizer"), it.get("place"), via)
+                    continue
                 row = checks.check(it, src, link, today, page_text=text)
                 if row:
                     row["found_via"] = via

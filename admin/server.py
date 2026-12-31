@@ -7,10 +7,11 @@ environment variable ADMIN_PASSWORD to also ask for a password.
 """
 from __future__ import annotations
 
+import json
 import os
 import secrets
 import threading
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -18,7 +19,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 
-from pipeline import checks, config, db, export, runner, sync
+from pipeline import checks, config, db, details, export, runner, sync
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = {"db_path": str(config.DATA_DIR / "opencalls.sqlite"),
@@ -128,13 +129,21 @@ def admin_page():
 
 # ---------------------------------------------------------------- summary
 
+# AI texts of calls on the site that nobody has read yet
+TEXT_WAITS = ("c.review='Approved' AND (coalesce(c.details_new,'')!='' OR coalesce(c.title_new,'')!='') "
+              "AND c.status!='Closed' AND (coalesce(c.deadline,'')='' OR c.deadline>=date('now'))")
+
+
 @app.get("/api/summary", dependencies=[Depends(auth)])
 def summary(c=Depends(con)):
     reviews = {r["review"]: r["n"] for r in
                c.execute("SELECT review, count(*) n FROM calls GROUP BY review")}
+    later = c.execute("SELECT count(*) FROM calls WHERE review='New' AND later_until>?",
+                      (date.today().isoformat(),)).fetchone()[0]
     health = runner.source_health(c)
     return {
-        "new": reviews.get("New", 0), "approved": reviews.get("Approved", 0),
+        "new": reviews.get("New", 0) - later, "later": later,
+        "texts": c.execute(f"SELECT count(*) FROM calls c WHERE {TEXT_WAITS}").fetchone()[0], "approved": reviews.get("Approved", 0),
         "rejected": reviews.get("Rejected", 0),
         "sources": len(health),
         "sources_broken": sum(h["health"] == "broken" for h in health.values()),
@@ -277,11 +286,11 @@ def costs(c) -> dict:
 
 LIST_COLS = ("c.key, c.title, c.organizer, c.type, c.deadline, c.deadline_text, c.status, "
              "c.review, c.found_via, c.confidence, c.notes, c.first_seen, c.updated, c.link, "
-             "c.series, c.reject_reason, p.source")
+             "c.series, c.reject_reason, coalesce(nullif(c.title_new,''), c.listing_title) AS listing_title, c.later_until, p.source")
 EDITABLE = {"title", "organizer", "type", "deadline", "deadline_text", "who_can_apply",
             "pays_artist", "entry_fee", "place", "link", "notes",
             "applicant", "years_min", "years_max", "max_age", "students_ok", "residence",
-            "fields", "offers", "timing"}
+            "fields", "offers", "timing", "listing_title", "summary"}
 NUMBERS = {"years_min", "years_max", "max_age"}
 REASONS = ["event or workshop", "old edition", "not for artists", "duplicate", "other"]
 
@@ -289,7 +298,16 @@ REASONS = ["event or workshop", "old edition", "not for artists", "duplicate", "
 @app.get("/api/calls", dependencies=[Depends(auth)])
 def list_calls(review: str = "New", q: str = "", c=Depends(con)):
     sql, args = f"SELECT {LIST_COLS} FROM calls c LEFT JOIN pages p ON p.url=c.link WHERE 1=1", []
-    if review != "All":
+    today = date.today().isoformat()
+    if review == "Later":                      # 'not sure yet', waiting to come back
+        sql += " AND c.review='New' AND c.later_until>?"
+        args.append(today)
+    elif review == "New":                      # the queue: hide the ones put away for later
+        sql += " AND c.review='New' AND coalesce(c.later_until,'')<=?"
+        args.append(today)
+    elif review == "Texts":                    # on the site, with new AI text to read
+        sql += f" AND {TEXT_WAITS}"
+    elif review != "All":
         sql += " AND c.review=?"
         args.append(review)
     if q:
@@ -318,7 +336,12 @@ def get_call(key: str, c=Depends(con)):
     rounds = [dict(r) for r in c.execute(
         "SELECT key, title, deadline, status, review FROM calls WHERE series=? AND key!=? "
         "AND coalesce(series,'')!='' ORDER BY deadline DESC", (row["series"], key))]
-    return {**dict(row),
+    # what waits for approval is what you see in the form; the site has the old text
+    waiting = details.load(row, "details_new")
+    return {**dict(row), "details": waiting or details.load(row),
+            "listing_title": row["title_new"] or row["listing_title"],
+            "text_waits": bool(waiting or row["title_new"]),
+            "text_live": bool(details.load(row)),
             "page_text": (page["page_text"] if page else None) or "",
             "page_checked": page["last_checked"] if page else None,
             "source": page["source"] if page else None,
@@ -328,7 +351,31 @@ def get_call(key: str, c=Depends(con)):
 class CallEdit(BaseModel):
     review: str | None = None
     reason: str | None = None
+    later: str | None = None       # '1w' '2w' '1m' '3m' 'before' (a week before the deadline), '' = back now
     fields: dict[str, str | int | bool | None] = {}
+    texts_read: bool = False       # you approve with the AI's texts in front of you: they may go on the site
+    details: dict | None = None    # the whole block for the call's page, after you changed it
+
+
+LATER = {"1w": 7, "2w": 14, "1m": 30, "3m": 91}
+
+
+def later_date(choice: str, deadline: str | None, today: date | None = None) -> str | None:
+    """The day a 'not sure yet' call comes back into the New queue."""
+    today = today or date.today()
+    if choice == "":
+        return None
+    if choice == "before":
+        try:
+            back = date.fromisoformat((deadline or "")[:10]) - timedelta(days=7)
+        except ValueError:
+            raise HTTPException(400, "This call has no deadline; pick a number of weeks instead")
+        if back <= today:
+            raise HTTPException(400, "The deadline is less than a week away; decide now")
+        return back.isoformat()
+    if choice not in LATER:
+        raise HTTPException(400, "Later must be 1w, 2w, 1m, 3m or before")
+    return (today + timedelta(days=LATER[choice])).isoformat()
 
 
 @app.patch("/api/calls/{key}", dependencies=[Depends(auth)])
@@ -354,6 +401,8 @@ def edit_call(key: str, edit: CallEdit, c=Depends(con)):
         v = ("" if v is None else str(v)).strip()
         if k == "deadline" and v and not checks.safe_date(v):
             raise HTTPException(400, "Deadline must be a date like 2027-07-01, or empty")
+        if k == "listing_title" and len(v) > 90:
+            raise HTTPException(400, "Keep the site title under 90 characters")
         if k == "title" and len(v) < 4:
             raise HTTPException(400, "A title needs at least 4 characters")
         if v != (row[k] or ""):
@@ -365,6 +414,24 @@ def edit_call(key: str, edit: CallEdit, c=Depends(con)):
             raise HTTPException(400, "Review must be New, Approved or Rejected")
         sets["review"] = edit.review
         sets["reject_reason"] = (edit.reason or "other") if edit.review == "Rejected" else None
+        if edit.review != "New":
+            sets["later_until"] = None          # decided: no longer waiting
+    if edit.later is not None:
+        if (edit.review or row["review"]) != "New":
+            raise HTTPException(400, "Only calls still to review can be put away for later")
+        sets["later_until"] = later_date(edit.later, sets.get("deadline", row["deadline"]))
+    if edit.details is not None:
+        clean_details = details.tidy(edit.details)
+        if clean_details != (details.load(row, "details_new") or details.load(row)):
+            sets.update(details=json.dumps(clean_details, ensure_ascii=False), details_hand=1,
+                        details_new=None, text_ok=db.now())
+    if edit.texts_read and edit.review == "Approved":
+        if row["details_new"] and "details" not in sets:
+            sets.update(details=row["details_new"], details_new=None, text_ok=db.now())
+        if row["title_new"] and "listing_title" not in edit.fields:
+            sets.update(listing_title=row["title_new"], title_new=None, text_ok=db.now())
+    if "listing_title" in edit.fields:
+        sets.update(title_new=None, text_ok=db.now())      # your own title
     if sets:
         sets["updated"] = db.now()
         c.execute(f"UPDATE calls SET {','.join(f'{k}=?' for k in sets)} WHERE key=?",

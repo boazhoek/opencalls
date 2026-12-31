@@ -22,9 +22,10 @@ import json
 import shutil
 import sqlite3
 import subprocess
+from datetime import date
 from pathlib import Path
 
-from . import db, export
+from . import db, export, websites
 
 DB_NAME = "opencalls.sqlite"
 STATE_FILE = ".sync-state.json"
@@ -34,7 +35,9 @@ OWN_FILES = {DB_NAME, STATE_FILE, BACKUP_FILE, DB_NAME + "-wal", DB_NAME + "-shm
 HUMAN_FIELDS = ["title", "organizer", "type", "deadline", "deadline_text", "who_can_apply",
                 "pays_artist", "entry_fee", "place", "link", "notes", "review", "status",
                 "reject_reason", "applicant", "years_min", "years_max", "max_age",
-                "students_ok", "residence", "fields", "offers", "timing"]
+                "students_ok", "residence", "fields", "offers", "timing",
+                "later_until", "listing_title", "summary"]
+TEXT_FIELDS = ["details", "details_hand", "text_ok", "details_new", "title_new"]   # approved or changed by you
 
 
 class SyncError(RuntimeError):
@@ -159,6 +162,10 @@ def apply(db_path: Path, changes: dict, role: str, since: str) -> dict:
             _insert(con, "calls", c)
         elif role == "human":
             sets = {k: c[k] for k in HUMAN_FIELDS if k in c}
+            if c.get("text_ok"):
+                sets.update({k: c[k] for k in TEXT_FIELDS})
+                if (cur["details_at"] or "") > (c.get("details_at") or ""):
+                    sets["details_new"] = cur["details_new"]     # read again since: still to approve
             sets["updated"] = c["updated"]
             con.execute(f"UPDATE calls SET {','.join(f'{k}=?' for k in sets)} WHERE key=?",
                         [*sets.values(), c["key"]])
@@ -169,7 +176,13 @@ def apply(db_path: Path, changes: dict, role: str, since: str) -> dict:
                 # their fields and decision, take the run's other findings
                 for k in HUMAN_FIELDS:
                     row[k] = cur[k]
-            elif cur["review"] != "New" and c.get("deadline") == cur["deadline"]:
+                if cur["text_ok"]:
+                    fresh = row.get("details_new") if (c.get("details_at") or "") > (cur["text_ok"] or "") else None
+                    row.update({k: cur[k] for k in TEXT_FIELDS})
+                    row["details_new"] = fresh or cur["details_new"]
+            elif (cur["review"] != "New" and c.get("deadline") == cur["deadline"]
+                  and ("no longer on the page" not in (c.get("notes") or "")
+                       or "no longer on the page" in (cur["notes"] or ""))):
                 row["review"] = cur["review"]       # never undo a decision
             _insert(con, "calls", row)
         n["calls"] += 1
@@ -341,21 +354,38 @@ def write_sheet(db_path: Path, path: Path) -> list[str]:
 # ---------------------------------------------------------------- website
 
 def publish_site(db_path: Path, site: Path, frontend: Path,
-                 message: str = "Update calls", retries: int = 4) -> dict:
+                 message: str = "Update calls", retries: int = 4,
+                 check_sites: int = 0) -> dict:
     """Write the approved calls and the page into the site repository and
     push. The site is fully made from the database, so on a clash we simply
     take GitHub's version and write it again."""
     site = Path(site)
     br = branch(site)
     con = db.connect(str(db_path))
+    checked = False
     for attempt in range(retries):
         git(site, "fetch", "--quiet", "origin")
         if has_remote_branch(site, br):
             git(site, "reset", "--hard", "--quiet", f"origin/{br}")
         n = export.export_json(con, str(site / "calls.json"))
+        # the list of websites for the Google Sheet; never stops the site itself
+        if not checked:
+            try:
+                rows = websites.build(con, previous=websites.read(site / "websites.csv"))
+                if check_sites:
+                    websites.check(rows, date.today(), check_sites)
+                sites_csv = websites.text(rows)
+            except Exception as e:
+                print(f"websites.csv not updated: {e}")
+                sites_csv = None
+            checked = True
+        if sites_csv:
+            (site / "websites.csv").write_text(sites_csv, encoding="utf-8")
         shutil.copy2(Path(frontend) / "index.html", site / "index.html")
         (site / ".nojekyll").touch()                   # serve files as they are
         git(site, "add", "calls.json", "feed.xml", "deadlines.ics", "index.html", ".nojekyll")
+        if sites_csv:
+            git(site, "add", "websites.csv")
         if not git(site, "status", "--porcelain"):
             con.close()
             return {"published": n, "changed": False}

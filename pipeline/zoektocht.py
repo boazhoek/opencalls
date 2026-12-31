@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -23,6 +24,7 @@ from pathlib import Path
 from . import ai, budget, checks, clean, config, db
 
 SOURCE_NAME = "Zoektocht (agents)"
+LEADS_NAME = "Newsletter leads"        # its own name: it must not count as a search round
 FINDS_DIR = Path(__file__).with_name("zoektocht_finds")
 SEARCH_USD = 0.01                       # $10 per 1000 searches
 
@@ -47,6 +49,7 @@ Gebied: {region} (denk aan {places}).
 Werkwijze:
 - Zoek in het Nederlands én Engels, met korte zoekopdrachten.
 - Open de pagina van de organisatie zelf en neem feiten alleen daarvan over.
+- Neem niets over van andere overzichtssites (zoals ArtConnect, TransArtists, opencalls.ai): zoek de organisatie zelf op.
 - Alleen wat NU open is: deadline na {today}, of doorlopend (altijd aanvragen).
 - Sla over: oude edities, publieksevenementen, cursussen, vacatures, en wat al op deze lijst staat:
 {known}
@@ -155,6 +158,60 @@ def parse_finds(text: str) -> list[dict]:
 
 # ---------------------------------------------------------------- saving
 
+# Other platforms' lists are their work: we never take calls from them, only
+# from the organiser's own page ("How we work" on the site promises this).
+PLATFORMS = ("artconnect.com", "transartists.org", "opencalls.ai", "cultureel-avonturiers.nl", "boknet.nl",
+             "oproepenvoorkunstenaars.nl", "bkinformatie.nl", "artoffice.info", "resartis.org", "curatorspace.com",
+             "callforentry.org", "artrabbit.com", "e-flux.com", "on-the-move.org", "artopencalls.com",
+             "mestmag.nl", "cultuurfondswijzer.nl", "fondswervingonline.nl", "callopen.art", "artjobs.com",
+             "reviewedbyartists.com", "artificialnouveau.com", "opencallradar.com", "artistcalls.com",
+             "culture360.asef.org")
+
+
+def from_platform(link: str) -> bool:
+    host = (urllib.parse.urlsplit(link).hostname or "").lower()
+    return any(host == p or host.endswith("." + p) for p in PLATFORMS)
+
+
+# A call another platform mentions in its newsletter is a signpost: we keep only
+# its name and organiser, and look for the organiser's own page. Nothing is
+# taken over from the platform.
+LEADS_PER_RUN = 12
+LEADS_REGION = "wegwijzers uit nieuwsbrieven"
+
+
+def _leads(con):
+    con.execute("CREATE TABLE IF NOT EXISTS leads (title TEXT, organizer TEXT, place TEXT, via TEXT, at TEXT, "
+                "done TEXT, PRIMARY KEY (title, organizer))")
+
+
+def add_lead(con, title, organizer, place, via: str) -> None:
+    clean = lambda s: " ".join(str(s or "").split())[:160]
+    if clean(title):
+        _leads(con)
+        con.execute("INSERT OR IGNORE INTO leads VALUES (?,?,?,?,?,NULL)",
+                    (clean(title), clean(organizer), clean(place), via, db.now()))
+
+
+def follow_leads(con, today: date, model: str, post, fetch, log=print) -> tuple[dict, dict]:
+    """One question to Claude: find the organisers' own pages of the open leads."""
+    _leads(con)
+    rows = con.execute("SELECT rowid, * FROM leads WHERE done IS NULL ORDER BY at LIMIT ?", (LEADS_PER_RUN,)).fetchall()
+    if not rows:
+        return {}, {}
+    names = "\n".join(f"- {r['title']} ({', '.join(x for x in (r['organizer'], r['place']) if x) or 'organisator onbekend'})"
+                      for r in rows)
+    prompt = PROMPT.format(today=today.isoformat(), region="heel Nederland", places="de plaatsen hieronder",
+                           known=known_list(con, today),
+                           focus="alleen deze oproepen, op de eigen website van de organisator:\n" + names)
+    finds, use = ask(prompt, model, post=post)
+    got = save_finds(con, finds, today, fetch=fetch, log=log, via="newsletter lead")
+    con.executemany("UPDATE leads SET done=? WHERE rowid=?", [(db.now(), r["rowid"]) for r in rows])
+    con.commit()
+    log(f"   {LEADS_REGION}: {len(rows)} followed, {got['new']} new")
+    return {"asked": 1, "found": len(finds), "new": got["new"]}, use
+
+
 def save_finds(con, finds: list[dict], today: date, fetch=None, log=print, via: str = "zoektocht",
                unchecked_note: str = "page not checked by the program: look before approving") -> dict:
     """Clean each find like any other call, check its page ourselves when we
@@ -162,7 +219,7 @@ def save_finds(con, finds: list[dict], today: date, fetch=None, log=print, via: 
     n = {"new": 0, "same": 0, "skipped": 0}
     for f in finds:
         link = (f.get("link") or "").strip()
-        if not link.startswith("http"):
+        if not link.startswith("http") or from_platform(link):
             n["skipped"] += 1
             continue
         f = dict(f)
@@ -231,7 +288,10 @@ def run(con, today: date | None = None, force: bool = False, log=print, post=_po
     if kind != "anthropic":
         log("Search round: needs Claude (AI_MODEL anthropic:...); skipped.")
         return {"skipped": "model"}
-    if not force and not is_due(con, today):
+    _leads(con)
+    due = force or is_due(con, today)
+    leads = con.execute("SELECT count(*) FROM leads WHERE done IS NULL").fetchone()[0]
+    if not due and not leads:
         log(f"Search round: not today (next: {next_round(con, today).isoformat()}).")
         return {"skipped": "not due"}
     if budget.reached(con, today):
@@ -249,7 +309,17 @@ def run(con, today: date | None = None, force: bool = False, log=print, post=_po
     totals = {"asked": 0, "found": 0, "new": 0}
     error = ""
     cap = config.ZOEKTOCHT_MAX_USD
-    for region, places in REGIONS:
+    if leads:                                   # any day: a deadline does not wait two weeks
+        try:
+            got, u = follow_leads(con, today, model, post, fetch, log)
+            for k in got:
+                totals[k] += got[k]
+            for k in u:
+                use[k] += u[k]
+        except ai.AIError as e:
+            error = str(e)[:300]
+            log(f"   ! {LEADS_REGION}: {error}")
+    for region, places in (REGIONS if due else []):
         for key, focus in FOCUS:
             spent = (config.cost_usd(use["tokens_in"], use["tokens_out"], model) or 0) + use["searches"] * SEARCH_USD
             if spent >= cap or budget.reached(con, today):
@@ -276,7 +346,7 @@ def run(con, today: date | None = None, force: bool = False, log=print, post=_po
     cost = round((config.cost_usd(use["tokens_in"], use["tokens_out"], model) or 0) + use["searches"] * SEARCH_USD, 4)
     con.execute("INSERT INTO runs (source,started,finished,found,judged,opened,new,updated,error,"
                 "tokens_in,tokens_out,cost_usd,items_new) VALUES (?,?,?,?,?,?,?,0,?,?,?,?,0)",
-                (SOURCE_NAME, started, db.now(), totals["found"], totals["asked"], use["searches"], totals["new"],
+                (SOURCE_NAME if due else LEADS_NAME, started, db.now(), totals["found"], totals["asked"], use["searches"], totals["new"],
                  error, use["tokens_in"], use["tokens_out"], cost))
     con.commit()
     log(f"Search round: {totals['found']} found, {totals['new']} new in the review queue, "

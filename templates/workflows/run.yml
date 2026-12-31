@@ -189,7 +189,7 @@ jobs:
           git config user.name "opencalls-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cd ..
-          python run.py publish --data data-repo --site site-repo --message "Daily run"
+          python run.py publish --data data-repo --site site-repo --message "Daily run" --check-sites 40
 
       - name: Weekly email (Mondays, when the mail settings are there)
         if: ${{ always() && steps.data.outcome == 'success' && github.event_name == 'schedule' && env.HAS_SMTP == 'true' }}

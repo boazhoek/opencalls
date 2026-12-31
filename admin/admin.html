@@ -96,6 +96,10 @@ textarea.input { height: auto; min-height: 64px; padding: 8px 10px; resize: vert
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
 .fields .wide { grid-column: 1 / -1; }
 .fields label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--mute); }
+.moreinfo { margin: 14px 0; } .moreinfo .hint { font-weight: 400; color: var(--mute); font-size: 12px; margin-left: 6px; }
+.msec { padding: 10px 0; display: grid; gap: 6px; justify-items: start; font-size: 12px; } .mrow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+.mrow .mdays { grid-column: 1 / -1; display: flex; gap: 6px; } .mrow .linkbtn { justify-self: start; }
+label .hint { font-weight: 400; opacity: .8; }
 .actions { flex: none; background: var(--paper); padding: 12px 24px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); }
 .bulk { flex: none; padding: 0 24px 12px; display: flex; gap: 8px; flex-wrap: wrap; }
 .bulk:empty { display: none; }
@@ -448,6 +452,7 @@ tr.covrow > td { background: var(--wash); }
 .input, .qtools input, select.input, textarea.input { font-weight: 400; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--focus); width: 16px; height: 16px; }
 .seg button { white-space: nowrap; font-size: 12px; padding: 0 6px; }
+.qtools .seg { flex-wrap: wrap; } .qtools .seg button { flex: 1 0 30%; }
 .qitem[aria-current="true"] { box-shadow: inset 2px 0 0 var(--focus); }
 .detail { grid-template-columns: minmax(440px, 1fr) minmax(0, 42vw); }
 td .btn { height: 28px; padding: 0 8px; font-size: 12px; }
@@ -526,6 +531,8 @@ tr.covrow > td { background: var(--canvas); }
     <div class="qtools">
       <div class="seg" role="group" aria-label="Show">
         <button type="button" data-review="New" aria-pressed="true">To review</button>
+        <button type="button" data-review="Later" aria-pressed="false">Later <span class="pill" id="cLater">0</span></button>
+        <button type="button" data-review="Texts" aria-pressed="false" title="On the site, with new text by the AI: read it, then approve">New text <span class="pill" id="cTexts">0</span></button>
         <button type="button" data-review="Approved" aria-pressed="false">Approved</button>
         <button type="button" data-review="Rejected" aria-pressed="false">Rejected</button>
         <button type="button" data-review="All" aria-pressed="false">All</button>
@@ -543,7 +550,8 @@ tr.covrow > td { background: var(--canvas); }
       <div class="rounds" id="dRounds"></div>
       <div class="dupes" id="dDupes"></div>
       <div class="fields">
-        <label class="wide" for="f-title">Title<input class="input" id="f-title" name="title"></label>
+        <label class="wide" for="f-listing_title">Title on the site <span class="hint">short, like ArtConnect: "Open Call: …", "… Residency 2027". Empty: the AI writes one</span><input class="input" id="f-listing_title" name="listing_title" maxlength="90"></label>
+        <label class="wide" for="f-title">Title on the organiser's page<input class="input" id="f-title" name="title"></label>
         <label for="f-organizer">Organiser<input class="input" id="f-organizer" name="organizer"></label>
         <label for="f-type">Type
           <select class="input" id="f-type" name="type">
@@ -564,8 +572,10 @@ tr.covrow > td { background: var(--canvas); }
         <label class="wide" for="f-who_can_apply">Who can apply<textarea class="input" id="f-who_can_apply" name="who_can_apply" rows="2"></textarea></label>
         <label class="wide" for="f-pays_artist">Pays the artist<input class="input" id="f-pays_artist" name="pays_artist"></label>
         <label class="wide" for="f-link">Link to the call<input class="input" id="f-link" name="link" type="url"></label>
+        <label class="wide" for="f-summary">In short<textarea class="input" id="f-summary" name="summary" rows="2"></textarea></label>
         <label class="wide" for="f-notes">Notes<textarea class="input" id="f-notes" name="notes" rows="2"></textarea></label>
       </div>
+      <details class="fold moreinfo" id="moreInfo"><summary>On the call's page <span class="hint" id="moreHint"></span></summary><div id="moreRows"></div></details>
       <fieldset class="fit">
         <legend>Who it fits (only what the page says)</legend>
         <div class="fitrow">
@@ -587,6 +597,7 @@ tr.covrow > td { background: var(--canvas); }
       <div class="actions">
         <button class="btn ok" type="button" id="approve">Approve <kbd>A</kbd></button>
         <button class="btn bad" type="button" id="reject" aria-haspopup="menu">Reject <kbd>R</kbd></button>
+        <button class="btn light" type="button" id="laterBtn" aria-haspopup="menu" title="Not sure yet: it comes back to To review on the day you pick">Later… <kbd>L</kbd></button>
         <button class="btn light" type="submit" id="save">Save <kbd>S</kbd></button>
         <button class="btn light" type="button" id="moveBtn" aria-haspopup="menu">Not a call… <kbd>M</kbd></button>
         <span class="msg" id="formMsg" aria-live="polite"></span>
@@ -827,7 +838,7 @@ tr.covrow > td { background: var(--canvas); }
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const FIELDS = ["title","organizer","type","timing","deadline","deadline_text","place","entry_fee","who_can_apply","pays_artist","link","notes",
+const FIELDS = ["summary","listing_title","title","organizer","type","timing","deadline","deadline_text","place","entry_fee","who_can_apply","pays_artist","link","notes",
                 "applicant","years_min","years_max","max_age","students_ok","residence"];
 const TOGGLES = { fields: ["visual arts","design","music","film","performing arts","writing","all"],
                   offers: ["money","exhibition","residency","commission","studio","training","other"] };
@@ -874,6 +885,8 @@ async function loadSummary() {
   try {
     const s = await api("/api/summary");
     $("cNew").textContent = s.new;
+    $("cLater").textContent = s.later || 0;
+    $("cTexts").textContent = s.texts || 0;
     const broken = s.sources_broken;
     $("cBroken").hidden = !broken; $("cBroken").textContent = broken;
     $("cFinds").hidden = !s.items_auto; $("cFinds").textContent = s.items_auto;
@@ -894,11 +907,13 @@ async function loadList(keepKey = true) {
   } else {
     box.innerHTML = state.list.map(c => `
       <button class="qitem" type="button" data-key="${esc(c.key)}" aria-current="${c.key === state.key}">
-        <b>${esc(c.title)}</b>
+        <b>${esc(c.listing_title || c.title)}</b>
         <span class="sub"><span>${esc(c.organizer)}</span>
           <span>${c.deadline ? fmtDate(c.deadline) : esc(c.deadline_text || "no date")}</span>
           ${c.status === "Closed" ? "<span>Closed</span>" : ""}
           ${c.dup ? `<span class="pill warn">possible duplicate</span>` : ""}
+          ${c.later_until && state.review === "Later" ? `<span class="flag">back ${fmtDate(c.later_until)}</span>` : ""}
+          ${c.later_until && state.review === "New" ? `<span class="flag">back from Later</span>` : ""}
           ${reasons(c).slice(0, 2).map(r => `<span class="flag">${esc(r)}</span>`).join("")}
           ${c.reject_reason && c.review === "Rejected" ? `<span>rejected: ${esc(c.reject_reason)}</span>` : ""}</span>
       </button>`).join("");
@@ -968,12 +983,14 @@ async function openCall(key) {
   $("dTitle").textContent = c.title;
   const chips = [];
   chips.push(`<span class="chip ${c.review === "Approved" ? "ok" : c.review === "Rejected" ? "bad" : ""}">${esc(c.review)}</span>`);
+  if (c.review === "New" && c.later_until) chips.push(`<span class="chip">${c.later_until > new Date().toISOString().slice(0, 10) ? "Later: back " + fmtDate(c.later_until) : "back from Later"}</span>`);
   chips.push(`<span class="chip ${c.status === "Open" ? "ok" : c.status === "Check" ? "warn" : ""}">${esc(c.status)}</span>`);
   if (c.confidence != null) chips.push(`<span class="chip ${c.confidence < 0.5 ? "warn" : ""}">AI ${Math.round(c.confidence * 100)}% sure</span>`);
   chips.push(`<span class="chip">via ${esc(c.found_via)}</span>`);
   $("dChips").innerHTML = chips.join("");
   $("dNotes").textContent = c.notes || "";
   for (const f of FIELDS) { const el = $("f-" + f); el.value = c[f] == null ? "" : String(c[f]); }
+  moreTouched = false; showMore(c);
   if (![...$("f-type").options].some(o => o.value === c.type)) $("f-type").value = "other";
   $("pSrc").textContent = (c.link || "") + (c.page_checked ? `  (read ${fmtTime(c.page_checked)})` : "");
   loadFrame(c);
@@ -1012,6 +1029,39 @@ function confirmLeave() {
   const had = state.dirty; state.dirty = false; return Promise.resolve(!had);
 }
 
+/* The longer text on the call's page: every line in Dutch and English. */
+const MORE = [["intro", "Introduction", 1], ["get", "What you get"], ["expected", "What is expected of you"], ["costs", "What you pay yourself"],
+  ["who", "Who can apply"], ["how", "How to apply", 1], ["send", "What to send"], ["dates", "Dates"], ["selection", "How the choice is made", 1], ["place", "About the place", 1]];
+const moreRow = (k, x = {}) => `<div class="mrow" data-k="${k}">${k === "dates" ? `<div class="mdays"><input class="input" type="date" data-p="start" aria-label="Date" value="${esc(x.start || "")}"><input class="input" type="date" data-p="end" aria-label="Until (for a period)" value="${esc(x.end || "")}"></div>` : ""}
+  <textarea class="input" data-p="nl" rows="2" aria-label="Dutch" placeholder="Dutch">${esc(x.nl || "")}</textarea><textarea class="input" data-p="en" rows="2" aria-label="English" placeholder="English">${esc(x.en || "")}</textarea><button type="button" class="linkbtn" data-mdel>Remove</button></div>`;
+function showMore(c) {
+  const d = c.details || {}, any = Object.keys(d).length;
+  $("moreInfo").open = !!c.text_waits;
+  $("moreHint").textContent = c.text_waits ? (c.text_live ? "new version: the site keeps the old text until you approve" : "not on the site until you approve") : c.details_hand ? "changed by you: the AI leaves it alone" : any ? `read ${fmtTime(c.details_at)}` : "nothing yet: the AI reads it in the next daily run";
+  $("moreRows").innerHTML = MORE.map(([k, label, one]) => `<div class="msec"><b>${label}</b>${(one ? (d[k] ? [d[k]] : []) : d[k] || []).map(x => moreRow(k, x)).join("")}<button type="button" class="linkbtn" data-madd="${k}" ${one ? 'data-one="1"' : ""}>Add ${one ? "text" : "a line"}</button></div>`).join("");
+}
+function readMore() {
+  const out = {}, d = (state.call || {}).details || {};
+  for (const row of document.querySelectorAll("#moreRows .mrow")) {
+    const k = row.dataset.k, x = {};
+    row.querySelectorAll("[data-p]").forEach(el => x[el.dataset.p] = el.value.trim());
+    if (!x.nl && !x.en) continue;
+    if (k === "dates") { if (x.start) (out[k] ||= []).push(x); }
+    else if (MORE.find(m => m[0] === k)[2]) out[k] = x; else (out[k] ||= []).push(x);
+  }
+  if ((d.unstated || []).length) out.unstated = d.unstated;
+  return out;
+}
+let moreTouched = false;
+$("moreRows").addEventListener("input", () => { moreTouched = true; });
+$("moreRows").addEventListener("click", e => {
+  const add = e.target.closest("[data-madd]"), del = e.target.closest("[data-mdel]");
+  if (add) { if (add.dataset.one && add.parentElement.querySelector(".mrow")) return; add.insertAdjacentHTML("beforebegin", moreRow(add.dataset.madd)); }
+  if (del) del.closest(".mrow").remove();
+  if (add || del) { moreTouched = true; state.dirty = true; sendPreview(); }
+});
+const moreBody = () => moreTouched ? { details: readMore() } : {};
+
 function changedFields() {
   const out = {};
   for (const f of FIELDS) { const v = $("f-" + f).value.trim(); if (v !== (state.call[f] == null ? "" : String(state.call[f]))) out[f] = v; }
@@ -1026,7 +1076,7 @@ async function saveCall(review, reason) {
   const fields = changedFields();
   $("reasonMenu").hidden = true;
   try {
-    const updated = await api("/api/calls/" + encodeURIComponent(state.key), { method: "PATCH", body: { fields, review, reason: reason || null } });
+    const updated = await api("/api/calls/" + encodeURIComponent(state.key), { method: "PATCH", body: { fields, review, reason: reason || null, texts_read: review === "Approved", ...moreBody() } });
     state.dirty = false;
     const idx = state.list.findIndex(c => c.key === state.key);
     if (review && review !== state.review && state.review !== "All") {
@@ -1083,6 +1133,7 @@ function previewCall() {
   for (const g of ["fields", "offers"])
     c[g] = [...document.querySelectorAll(`.tg[data-group="${g}"][aria-pressed="true"]`)].map(b => b.dataset.v);
   c.type = c.type || "open call";
+  if (moreTouched) c.details = readMore();
   c.reviewed = true;
   delete c.page_text; delete c.rounds; delete c.duplicates; delete c.reasons;
   return c;
@@ -1112,6 +1163,35 @@ function openReasons(target = null) {
 }
 $("reject").addEventListener("click", () => openReasons(null));
 
+/* Not sure yet: put it away, it comes back to To review on that day (keys 1-5) */
+const LATER = [["1w", "In a week"], ["2w", "In two weeks"], ["1m", "In a month"], ["3m", "In three months"], ["before", "A week before the deadline"]];
+function openLater() {
+  if (!state.call) return;
+  menuTarget = "later";
+  const m = $("reasonMenu");
+  const back = state.call.later_until && state.call.review === "New";
+  m.innerHTML = `<b>Not sure yet. Bring it back…</b>` + LATER.filter(([k]) => k !== "before" || state.call.deadline).map(([k, label], i) =>
+    `<button type="button" role="menuitem" data-later="${k}">${label} <kbd>${i + 1}</kbd></button>`).join("")
+    + (back ? `<button type="button" role="menuitem" data-later="">Back now</button>` : "");
+  m.hidden = false; m.querySelector("button").focus();
+}
+async function laterCall(choice) {
+  $("reasonMenu").hidden = true;
+  if (!state.call) return;
+  try {
+    const fields = changedFields();
+    const updated = await api("/api/calls/" + encodeURIComponent(state.key), { method: "PATCH", body: { fields, later: choice, ...moreBody() } });
+    state.dirty = false;
+    toast(choice ? `Later: back on ${fmtDate(updated.later_until)}` : "Back in To review");
+    const idx = state.list.findIndex(c => c.key === state.key);
+    const next = state.list[idx + 1] || state.list[idx - 1];
+    state.key = next ? next.key : null;
+    await loadList(true); if (next) openCall(next.key);
+    loadSummary();
+  } catch (e) { $("formMsg").className = "msg err"; $("formMsg").textContent = e.message; }
+}
+$("laterBtn").addEventListener("click", openLater);
+
 /* Not a call: move it to the other finds, in the right kind (keys 1-6) */
 function openMove() {
   menuTarget = "move";
@@ -1133,6 +1213,7 @@ async function moveCall(kind) {
 $("reasonMenu").addEventListener("click", e => {
   const b = e.target.closest("[data-reason]"); if (b) pickReason(b.dataset.reason);
   const mv = e.target.closest("[data-move]"); if (mv) moveCall(mv.dataset.move);
+  const lt = e.target.closest("[data-later]"); if (lt) laterCall(lt.dataset.later);
 });
 async function pickReason(reason) {
   $("reasonMenu").hidden = true;
@@ -1179,6 +1260,8 @@ document.addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if (typing && e.key !== "Escape") return;
   if (e.key === "Escape") { document.activeElement.blur(); $("reasonMenu").hidden = true; return; }
+  if (!$("reasonMenu").hidden && menuTarget === "later" && /^[1-5]$/.test(e.key)) {
+    e.preventDefault(); const opts = [...$("reasonMenu").querySelectorAll("[data-later]")]; if (opts[+e.key - 1]) laterCall(opts[+e.key - 1].dataset.later); return; }
   if (!$("reasonMenu").hidden && menuTarget === "move" && /^[1-6]$/.test(e.key)) { e.preventDefault(); moveCall(KINDS[+e.key - 1][0]); return; }
   if (!$("reasonMenu").hidden && /^[1-5]$/.test(e.key)) { e.preventDefault(); pickReason(REASONS[+e.key - 1]); return; }
   const idx = state.list.findIndex(c => c.key === state.key);
@@ -1187,6 +1270,7 @@ document.addEventListener("keydown", e => {
   else if (e.key === "a") saveCall("Approved");
   else if (e.key === "r") openReasons(null);
   else if (e.key === "m") openMove();
+  else if (e.key === "l") openLater();
   else if (e.key === "s") saveCall(null);
   else return;
   e.preventDefault();

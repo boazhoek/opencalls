@@ -33,8 +33,10 @@ def main():
         con = db.connect(str(path))
         fill(con)
         p = sheet.plan(con, TODAY)
-        ov, inst, lists = p["tabs"]
-        assert [t["name"] for t in p["tabs"]] == ["Overzicht", "Instellingen", "Uitleg"]
+        ov, inst, lists, mij = p["tabs"]
+        assert [t["name"] for t in p["tabs"]] == ["Overzicht", "Instellingen", "Uitleg", "Voor mij data"]
+        assert mij["values"][0] == sheet.MIJ and mij["values"][1][0].startswith("=IF(U2") and mij["values"][1][4]
+        assert all(f.count("(") == f.count(")") for f in sheet.mij_formulas(2).values())
         H = ov["values"][ov["filter"]["r"]]
         col = {h: i for i, h in enumerate(H) if h}
         rows = ov["values"][ov["filter"]["r"] + 1:]
